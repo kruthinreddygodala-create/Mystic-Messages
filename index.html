@@ -349,29 +349,23 @@
             runTransaction 
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Auto-detect or fallback sandbox configuration
+        // Your live Firebase Configuration
         const firebaseConfig = {
-  apiKey: "AIzaSyAS7K6PBINFyEN5np4ZJFHSwap9tjT7wEI",
-  authDomain: "mystic-messages-bd9c2.firebaseapp.com",
-  projectId: "mystic-messages-bd9c2",
-  storageBucket: "mystic-messages-bd9c2.firebasestorage.app",
-  messagingSenderId: "1095469500148",
-  appId: "1:1095469500148:web:54bae5e251d6730cc340a1",
-  measurementId: "G-LVP04NFP35"
-};
-
-// Initialize Firebase
+            apiKey: "AIzaSyAS7K6PBINFyEN5np4ZJFHSwaP9tjT7wEI",
+            authDomain: "mystic-messages-bd9c2.firebaseapp.com",
+            projectId: "mystic-messages-bd9c2",
+            storageBucket: "mystic-messages-bd9c2.firebasestorage.app",
+            messagingSenderId: "1095469500148",
+            appId: "1:1095469500148:web:54bae5e251d6730cc340a1",
+            measurementId: "G-LVPO4NFP35"
+        };
 
         let app = null, db = null, auth = null, isSandboxMode = false;
 
         try {
-            if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("sandbox_mode_active")) {
-                isSandboxMode = true;
-            } else {
-                app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-            }
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
         } catch (e) {
             console.warn("Firebase initialization fell back to Preview Sandbox Mode:", e);
             isSandboxMode = true;
@@ -386,6 +380,8 @@
             darkMode: true,
             friends: [],
             friendRequestsUnsub: null,
+            acceptedSentUnsub: null,
+            acceptedReceivedUnsub: null,
             messagesUnsubA: null,
             messagesUnsubB: null,
             isRegisterMode: false,
@@ -639,6 +635,14 @@
                 state.friendRequestsUnsub();
                 state.friendRequestsUnsub = null;
             }
+            if (state.acceptedSentUnsub) {
+                state.acceptedSentUnsub();
+                state.acceptedSentUnsub = null;
+            }
+            if (state.acceptedReceivedUnsub) {
+                state.acceptedReceivedUnsub();
+                state.acceptedReceivedUnsub = null;
+            }
             if (state.messagesUnsubA) {
                 state.messagesUnsubA();
                 state.messagesUnsubA = null;
@@ -723,6 +727,7 @@
         function initRealtimeListeners(uid) {
             cleanupListeners();
 
+            // 1. Listen for incoming pending friend requests
             const reqQuery = query(collection(db, "friendRequests"), where("recipientId", "==", uid), where("status", "==", "pending"));
             state.friendRequestsUnsub = onSnapshot(reqQuery, (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
@@ -735,7 +740,22 @@
                 console.error("Friend request listener error:", error);
             });
 
-            loadFriendsList();
+            // 2. Listen in REAL TIME when someone accepts a request you sent!
+            const sentAcceptedQ = query(collection(db, "friendRequests"), where("senderId", "==", uid), where("status", "==", "accepted"));
+            state.acceptedSentUnsub = onSnapshot(sentAcceptedQ, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        showToast("Your friend request was accepted! 🎉");
+                    }
+                });
+                loadFriendsList();
+            });
+
+            // 3. Listen in REAL TIME for requests you accepted
+            const recvAcceptedQ = query(collection(db, "friendRequests"), where("recipientId", "==", uid), where("status", "==", "accepted"));
+            state.acceptedReceivedUnsub = onSnapshot(recvAcceptedQ, () => {
+                loadFriendsList();
+            });
         }
 
         function showFriendRequestModal(requestId, senderUsername) {
@@ -804,17 +824,24 @@
                     if (data.senderId) friendUids.add(data.senderId);
                 });
 
-                state.friends = [];
+                const loadedFriends = [];
                 for (const fUid of friendUids) {
                     try {
                         const userDoc = await getDoc(doc(db, "publicProfiles", fUid));
                         if (userDoc.exists()) {
-                            state.friends.push(userDoc.data());
+                            loadedFriends.push(userDoc.data());
+                        } else {
+                            // Fallback if publicProfiles wasn't readable
+                            const fallbackDoc = await getDoc(doc(db, "users", fUid));
+                            if (fallbackDoc.exists()) {
+                                loadedFriends.push({ uid: fUid, username: fallbackDoc.data().username, photoURL: "" });
+                            }
                         }
                     } catch (err) {
-                        console.warn("Could not load public profile for friend:", fUid);
+                        console.warn("Could not load profile for friend:", fUid);
                     }
                 }
+                state.friends = loadedFriends;
                 renderConversationsList();
             } catch (e) {
                 console.error("Error loading friends list:", e);
