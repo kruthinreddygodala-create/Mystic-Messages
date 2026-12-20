@@ -496,6 +496,9 @@
         let prefs = { ...defaultPrefs };
         let customRingtoneDataUrl = '';
         let ringAudioEl = null;
+        const state = {
+            currentUser: null,
+            pendingFirebaseUser: null,
             friends: [],
             groups: [],
             statuses: [],
@@ -543,22 +546,6 @@
             const hasCustom = !!(customRingtoneDataUrl && prefs.ringtoneName);
             if (ringNameEl) ringNameEl.textContent = hasCustom ? prefs.ringtoneName : 'Default Mystic Chime';
             if (clearBtn) clearBtn.classList.toggle('hidden', !hasCustom);
-        }
-
-        function savePrefs() {
-            try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
-        }
-
-        function syncPrefsUI() {
-            const setCheck = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
-            setCheck('pref-receipts', prefs.receipts);
-            setCheck('pref-aura', prefs.aura);
-            setCheck('pref-mirror', prefs.mirror);
-            setCheck('pref-enter-send', prefs.enterSend);
-            setCheck('pref-chimes', prefs.chimes);
-            setCheck('pref-compression', prefs.compression);
-            const mottoEl = document.getElementById('settings-motto-display');
-            if (mottoEl) mottoEl.textContent = prefs.motto || defaultPrefs.motto;
         }
 
         const showToast = (msg) => {
