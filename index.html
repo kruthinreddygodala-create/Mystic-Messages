@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mystic Messages — Enchanted Real-Time Cloud Messaging</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        wa: {
+                            tealDark: '#5b21b6',
+                            teal: '#a855f7',
+                            lightBg: '#fdf4ff',
+                            darkBg: '#0f0728',
+                            panelDark: '#1b0f3f',
+                            panelLight: '#f5f3ff',
+                            bubbleOutLight: '#e9d5ff',
+                            bubbleOutDark: '#7c3aed',
+                            bubbleInLight: '#ffffff',
+                            bubbleInDark: '#261758'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mystic-bg-dark {
+            background:
+                radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.25), transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.22), transparent 42%),
+                radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.28), transparent 45%),
+                linear-gradient(160deg, #0b0420 0%, #160a38 52%, #1d0c3a 100%);
+        }
+        .dark .mystic-surface {
+            background:
+                radial-gradient(circle at 10% 10%, rgba(217, 70, 239, 0.16), transparent 42%),
+                radial-gradient(circle at 90% 18%, rgba(34, 211, 238, 0.14), transparent 40%),
+                radial-gradient(circle at 75% 88%, rgba(251, 191, 36, 0.12), transparent 40%),
+                linear-gradient(170deg, #0e0624 0%, #180c3d 55%, #12082e 100%);
+        }
+        .mystic-surface {
+            background:
+                radial-gradient(circle at 12% 10%, rgba(236, 72, 153, 0.18), transparent 42%),
+                radial-gradient(circle at 90% 20%, rgba(56, 189, 248, 0.16), transparent 42%),
+                radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.15), transparent 45%),
+                linear-gradient(165deg, #fdf4ff 0%, #f5f3ff 55%, #ecfeff 100%);
+        }
+        .mystic-chat-wall {
+            background-image:
+                radial-gradient(circle at 20% 25%, rgba(244, 114, 182, 0.12) 0%, transparent 35%),
+                radial-gradient(circle at 80% 70%, rgba(34, 211, 238, 0.12) 0%, transparent 35%),
+                radial-gradient(rgba(192, 132, 252, 0.16) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 22px 22px;
+        }
+        .mystic-btn {
+            background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 52%, #06b6d4 100%);
+            box-shadow: 0 8px 24px -6px rgba(168, 85, 247, 0.55);
+        }
+        .mystic-btn:hover {
+            filter: brightness(1.08);
+            box-shadow: 0 10px 28px -4px rgba(236, 72, 153, 0.6);
+        }
+        .mystic-bubble-out {
+            background: linear-gradient(135deg, #9333ea 0%, #db2777 100%);
+            box-shadow: 0 4px 14px -4px rgba(219, 39, 119, 0.45);
+        }
+        .mystic-title {
+            background: linear-gradient(90deg, #f0abfc, #67e8f9, #fde68a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .dark .mystic-header {
+            background: rgba(27, 15, 63, 0.82);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(192, 132, 252, 0.22);
+        }
+        .mystic-header {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(168, 85, 247, 0.2);
+        }
+        .mystic-glass {
+            background: rgba(29, 16, 66, 0.72);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(216, 180, 254, 0.25);
+            box-shadow: 0 16px 40px -12px rgba(139, 92, 246, 0.35);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(3deg); }
+        }
+        .float-slow { animation: floatSlow 4s ease-in-out infinite; }
+    </style>
+</head>
+<body class="w-full h-[100dvh] mystic-bg-dark text-slate-900 dark:text-slate-100 font-sans flex justify-center items-center m-0 overflow-hidden">
+    <div id="app-shell" class="w-full max-w-md h-[100dvh] sm:h-[92vh] mystic-surface sm:rounded-3xl sm:shadow-[0_0_60px_-15px_rgba(168,85,247,0.55)] flex flex-col relative overflow-hidden select-none sm:border sm:border-fuchsia-400/30">
+        <!-- Toast Notification -->
+        <div id="toast-banner" class="pointer-events-none fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-4 w-[90%] max-w-xs text-center">
+            <div id="toast-text" class="bg-gradient-to-r from-fuchsia-950/95 via-violet-950/95 to-cyan-950/95 text-fuchsia-50 text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl backdrop-blur-md border border-fuchsia-400/40 inline-block">Notification</div>
+        </div>
+
+        <!-- Splash Screen -->
+        <div id="view-splash" class="absolute inset-0 mystic-bg-dark text-white z-50 flex flex-col items-center justify-center space-y-4">
+            <div class="w-20 h-20 rounded-full bg-gradient-to-br from-fuchsia-500/30 via-violet-500/30 to-cyan-400/30 border-2 border-fuchsia-400/60 flex items-center justify-center text-4xl shadow-[0_0_35px_rgba(192,132,252,0.55)] float-slow">✨</div>
+            <h1 class="text-2xl font-extrabold tracking-tight mystic-title">Mystic Messages</h1>
+            <p id="splash-status-text" class="text-xs text-fuchsia-200/80">Starting Mystic Messages...</p>
+        </div>
+
+        <!-- Phone OTP Sign-In View -->
+        <section id="view-signin" class="hidden flex-col w-full h-full mystic-bg-dark text-white p-5 justify-between z-30 overflow-y-auto">
+            <div class="pt-6 text-center space-y-2">
+                <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-fuchsia-500/30 via-violet-500/30 to-cyan-400/30 border border-fuchsia-400/50 flex items-center justify-center text-3xl shadow-xl float-slow">📱</div>
+                <h1 class="text-2xl font-extrabold tracking-tight mystic-title">Mystic Messages</h1>
+                <p class="text-xs text-fuchsia-200/80 max-w-xs mx-auto leading-relaxed">Verify your phone number with a 6-digit SMS OTP to connect.</p>
+            </div>
+            <div class="space-y-4 my-auto py-2 w-full">
+                <form id="phone-step-form" class="w-full mystic-glass rounded-3xl p-4 space-y-4" novalidate>
+                    <div class="space-y-1.5">
+                        <label class="text-xs font-bold text-cyan-300 uppercase tracking-wider block">Phone Number (with Country Code)</label>
+                        <div class="flex items-center gap-2 w-full">
+                            <select id="auth-country-code" class="w-24 shrink-0 px-2 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                                <option value="+91" selected>🇮🇳 +91</option>
+                                <option value="+1">🇺🇸 +1</option>
+                                <option value="+44">🇬🇧 +44</option>
+                                <option value="+971">🇦🇪 +971</option>
+                                <option value="+61">🇦🇺 +61</option>
+                                <option value="+65">🇸🇬 +65</option>
+                            </select>
+                            <input id="auth-phone-number" type="tel" inputmode="numeric" required placeholder="9876543210" class="flex-1 min-w-0 px-3 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm font-medium text-white placeholder-fuchsia-200/40 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                        </div>
+                        <p class="text-[11px] text-fuchsia-200/75">We'll send a 6-digit verification code via SMS.</p>
+                    </div>
+                    <div id="recaptcha-container" class="flex justify-center my-1 overflow-x-auto"></div>
+                    <button id="send-otp-btn" type="submit" class="w-full py-3 rounded-2xl mystic-btn text-white font-bold text-sm transition active:scale-[0.99] cursor-pointer">Send 6-Digit OTP</button>
+                </form>
+                <form id="otp-step-form" class="hidden w-full mystic-glass rounded-3xl p-4 space-y-4" novalidate>
+                    <div class="text-center space-y-1">
+                        <p class="text-xs text-fuchsia-100">Enter the 6-digit code sent to</p>
+                        <p id="otp-sent-phone-display" class="text-sm font-bold text-cyan-300 font-mono">+91 9876543210</p>
+                    </div>
+                    <input id="auth-otp-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required placeholder="• • • • • •" class="w-full px-3 py-3 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-xl font-bold tracking-[0.4em] text-center text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <button id="verify-otp-btn" type="submit" class="w-full py-3 rounded-2xl mystic-btn text-white font-bold text-sm transition active:scale-[0.99] cursor-pointer">Verify OTP &amp; Continue</button>
+                    <div class="flex items-center justify-between pt-1">
+                        <button type="button" id="change-phone-btn" class="text-xs text-fuchsia-200/80 hover:text-white transition cursor-pointer">← Change Number</button>
+                        <button type="button" id="resend-otp-btn" class="text-xs text-cyan-300 hover:underline font-semibold cursor-pointer">Resend OTP</button>
+                    </div>
+                </form>
+                <form id="username-step-form" class="hidden w-full mystic-glass rounded-3xl p-4 space-y-4" novalidate>
+                    <div class="text-center space-y-1">
+                        <h3 class="text-base font-bold mystic-title">Create Your Username</h3>
+                        <p class="text-xs text-fuchsia-200/75">Anyone who has your number can add you.</p>
+                    </div>
+                    <input id="auth-new-username" type="text" required placeholder="e.g. aarav" class="w-full px-3.5 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm font-medium text-white placeholder-fuchsia-200/40 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <button id="save-username-btn" type="submit" class="w-full py-3 rounded-2xl mystic-btn text-white font-bold text-sm transition active:scale-[0.99] cursor-pointer">Complete Setup</button>
+                </form>
+            </div>
+            <p id="build-stamp" class="text-center text-[11px] text-fuchsia-300/60 pb-2">Mystic Messages • SMS OTP Verified</p>
+        </section>
+
+        <!-- Active Call View -->
+        <div id="view-call" class="hidden absolute inset-0 mystic-bg-dark z-50 flex-col justify-between p-4 text-white">
+            <div class="flex justify-between items-center pt-2">
+                <span id="call-status-timer" class="text-xs font-mono bg-violet-950/70 border border-fuchsia-400/40 px-3 py-1 rounded-full">00:00</span>
+                <span id="call-peer-name" class="text-sm font-bold mystic-title">Call</span>
+                <div class="w-8"></div>
+            </div>
+            <div class="flex-1 relative flex items-center justify-center overflow-hidden my-3 rounded-2xl bg-slate-950/70 border border-fuchsia-400/30">
+                <div id="audio-call-avatar" class="flex flex-col items-center gap-3">
+                    <div class="w-28 h-28 rounded-full bg-fuchsia-500/20 border-2 border-fuchsia-400 flex items-center justify-center text-5xl animate-pulse">🔮</div>
+                    <p id="audio-call-state-label" class="text-xs text-fuchsia-200 font-medium">Sandbox Call Preview</p>
+                </div>
+            </div>
+            <div class="flex justify-center items-center gap-5 pb-6">
+                <button id="toggle-mic-btn" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-fuchsia-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">🎤</button>
+                <button id="hangup-call-btn" class="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-pink-700 flex items-center justify-center text-2xl shadow-xl transition cursor-pointer">📞</button>
+                <button id="toggle-cam-btn" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-cyan-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">📷</button>
+            </div>
+        </div>
+
+        <!-- Home View -->
+        <section id="view-home" class="hidden flex-col w-full h-full mystic-surface">
+            <header class="mystic-header px-4 py-3 flex items-center justify-between z-10">
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight mystic-title">Mystic ✨</h1>
+                    <p id="header-user-display" class="text-[11px] text-cyan-600 dark:text-cyan-300 font-semibold font-mono">Connected</p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="theme-toggle-btn" class="p-2 rounded-full bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/30 transition cursor-pointer">🌓</button>
+                    <button id="settings-nav-btn" class="p-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 transition cursor-pointer">⚙️</button>
+                </div>
+            </header>
+            <div class="flex-1 overflow-y-auto relative pb-20">
+                <div id="tab-content-chats" class="p-2 space-y-2"></div>
+                <div id="tab-content-status" class="hidden p-4 space-y-4">
+                    <div id="status-upload-trigger" class="flex items-center gap-3.5 cursor-pointer p-3 rounded-2xl bg-white/70 dark:bg-violet-950/60 border border-fuchsia-400/30 hover:border-cyan-400/50 transition">
+                        <div class="relative w-14 h-14 rounded-full bg-gradient-to-br from-fuchsia-500/30 to-cyan-400/30 flex items-center justify-center text-2xl border-2 border-fuchsia-400 p-0.5 shrink-0 overflow-hidden shadow-md">
+                            <span id="my-status-avatar">🧙‍♂️</span>
+                            <img id="my-status-thumb" src="" alt="Status thumbnail" class="absolute inset-0 w-full h-full object-cover hidden">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">My status</h3>
+                            <p id="my-status-subtitle" class="text-xs text-fuchsia-600 dark:text-fuchsia-200/75 truncate">Tap to select picture</p>
+                        </div>
+                        <button id="my-status-change-btn" type="button" class="hidden px-2.5 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-[11px] font-semibold text-fuchsia-700 dark:text-fuchsia-200 hover:bg-fuchsia-500/30 cursor-pointer shrink-0">Change</button>
+                    </div>
+                    <input type="file" id="gallery-file-input" accept="image/*" class="hidden">
+                    <div id="status-updates-list" class="space-y-3"></div>
+                </div>
+                <div id="tab-content-calls" class="hidden p-3 space-y-2">
+                    <div id="call-logs-list" class="space-y-2"></div>
+                </div>
+            </div>
+            <div class="absolute bottom-20 right-5 z-20 flex flex-col items-center gap-3">
+                <button id="fab-ai-assistant" title="Ask Mystic AI" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 text-white text-xl flex items-center justify-center shadow-[0_0_24px_rgba(34,211,238,0.55)] border border-cyan-200/50 transition hover:scale-105 active:scale-95 cursor-pointer">🤖</button>
+                <button id="fab-add-friend" class="w-14 h-14 rounded-2xl mystic-btn text-white text-xl flex items-center justify-center transition active:scale-95 cursor-pointer">➕</button>
+            </div>
+            <nav class="mystic-header border-t border-fuchsia-400/25 px-2 py-2.5 flex items-center justify-around absolute bottom-0 left-0 right-0 z-20">
+                <button id="tab-btn-chats" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-fuchsia-600 dark:text-fuchsia-300 font-bold cursor-pointer"><span class="text-xs">✨ Chats</span></button>
+                <button id="tab-btn-status" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🌙 Updates</span></button>
+                <button id="tab-btn-calls" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🔮 Calls</span></button>
+            </nav>
+        </section>
+
+        <!-- Chat View -->
+        <section id="view-chat" class="hidden flex-col w-full h-full mystic-surface mystic-chat-wall relative">
+            <header class="mystic-header px-2 py-2.5 flex items-center justify-between z-10">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                    <button id="chat-back-btn" class="p-2 rounded-full hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="chat-header-title" class="text-sm font-bold text-slate-900 dark:text-white truncate">Chat</h2>
+                        <p id="chat-header-subtitle" class="text-[11px] text-cyan-600 dark:text-cyan-300 truncate">Sandbox Live ✨</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="video-call-btn" class="p-2 rounded-full hover:bg-fuchsia-500/20 cursor-pointer">📹</button>
+                    <button id="voice-call-btn" class="p-2 rounded-full hover:bg-cyan-500/20 cursor-pointer">📞</button>
+                </div>
+            </header>
+            <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"></div>
+            <form id="message-form" class="p-2.5 mystic-header border-t border-fuchsia-400/25 flex items-end gap-2">
+                <input id="message-input" type="text" maxlength="1000" placeholder="Cast a message..." class="flex-1 bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/35 rounded-3xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-fuchsia-400/60 focus:outline-none focus:ring-2 focus:ring-fuchsia-400">
+                <button type="submit" id="send-message-btn" class="w-11 h-11 rounded-full mystic-btn text-white font-bold cursor-pointer active:scale-95 transition">➤</button>
+            </form>
+        </section>
+
+        <!-- Settings View -->
+        <section id="view-settings" class="hidden flex-col w-full h-full mystic-surface">
+            <header class="mystic-header px-2 py-3 flex items-center gap-2">
+                <button id="settings-back-btn" class="p-2 rounded-full text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
+                <h2 class="text-base font-bold mystic-title">Settings</h2>
+            </header>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6 text-center">
+                <div id="settings-avatar-preview" class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-fuchsia-500/35 via-violet-500/35 to-cyan-400/35 border-2 border-fuchsia-400/60 flex items-center justify-center text-5xl shadow-[0_0_28px_rgba(192,132,252,0.45)] float-slow">🧙‍♂️</div>
+                <div>
+                    <h3 id="settings-username-display" class="font-bold text-lg text-slate-900 dark:text-white">User</h3>
+                    <p id="settings-phone-display" class="text-xs text-cyan-600 dark:text-cyan-300 font-mono">+91 0000000000</p>
+                </div>
+                <button id="settings-add-friend-btn" class="w-full py-3.5 px-4 rounded-2xl mystic-btn text-white font-bold text-sm cursor-pointer">✨ Add Contact by Phone Number</button>
+                <button id="signout-btn" class="w-full py-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-600 dark:text-rose-300 font-bold text-sm cursor-pointer">Sign Out</button>
+            </div>
+        </section>
+
+        <!-- Add Contact Modal -->
+        <div id="modal-add-friend" class="hidden fixed inset-0 bg-indigo-950/75 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+            <div class="mystic-glass w-full max-w-sm rounded-3xl p-5 space-y-4 text-white">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base font-bold mystic-title">✨ New Contact</h3>
+                    <button id="close-add-friend-btn" type="button" class="p-1 rounded-full text-fuchsia-200 hover:text-white cursor-pointer">✕</button>
+                </div>
+                <form id="add-friend-form" class="space-y-3">
+                    <input id="friend-name-input" type="text" maxlength="40" placeholder="Name (optional)" class="w-full px-3 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm text-white placeholder-fuchsia-200/40 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <div class="flex items-center gap-2">
+                        <select id="friend-country-code" class="w-24 shrink-0 px-2 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm font-semibold text-white">
+                            <option value="+91" selected>🇮🇳 +91</option>
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                            <option value="+971">🇦🇪 +971</option>
+                            <option value="+61">🇦🇺 +61</option>
+                            <option value="+65">🇸🇬 +65</option>
+                        </select>
+                        <input id="friend-phone-input" type="tel" inputmode="numeric" required placeholder="9876543210" class="flex-1 min-w-0 px-3 py-2.5 bg-indigo-950/90 border border-fuchsia-400/40 rounded-xl text-sm text-white placeholder-fuchsia-200/40 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    </div>
+                    <p class="text-[11px] text-fuchsia-200/75">If they're on Mystic Messages, the chat opens right away. No request needed.</p>
+                    <button type="submit" id="submit-add-friend-btn" class="w-full py-3 rounded-2xl mystic-btn text-white font-bold text-sm cursor-pointer disabled:opacity-60">Save Contact</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Mystic AI Modal -->
+        <div id="modal-ai-chat" class="hidden fixed inset-0 bg-indigo-950/80 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-4">
+            <div class="mystic-glass w-full max-w-sm h-[78vh] max-h-[560px] rounded-3xl flex flex-col overflow-hidden text-white">
+                <header class="px-4 py-3 flex items-center justify-between border-b border-fuchsia-400/25 bg-indigo-950/60">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-600 flex items-center justify-center text-lg shadow-md">🤖</div>
+                        <div>
+                            <h3 class="text-sm font-bold mystic-title">Mystic AI</h3>
+                            <p class="text-[10px] text-cyan-300">Ask anything • Unlimited replies</p>
+                        </div>
+                    </div>
+                    <button id="close-ai-chat-btn" type="button" class="p-1.5 rounded-full text-fuchsia-200 hover:text-white hover:bg-white/10 cursor-pointer">✕</button>
+                </header>
+                <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 mystic-chat-wall">
+                    <div class="flex justify-start">
+                        <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm bg-indigo-950/90 border border-cyan-400/35 text-fuchsia-50">
+                            Hey wizard! ✨ Ask me any question and I'll reply right here.
+                        </div>
+                    </div>
+                </div>
+                <form id="ai-chat-form" class="p-2.5 border-t border-fuchsia-400/25 bg-indigo-950/70 flex items-center gap-2">
+                    <input id="ai-chat-input" type="text" maxlength="1000" required placeholder="Ask Mystic AI..." class="flex-1 min-w-0 bg-indigo-950 border border-fuchsia-400/40 rounded-3xl px-3.5 py-2 text-sm text-white placeholder-fuchsia-200/45 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <button id="ai-send-btn" type="submit" class="w-10 h-10 shrink-0 rounded-full mystic-btn text-white font-bold text-sm cursor-pointer active:scale-95 transition">➤</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Full-Screen Status Viewer Modal -->
+        <div id="modal-status-viewer" class="hidden fixed inset-0 bg-slate-950 z-50 flex flex-col text-white">
+            <div class="p-3 bg-gradient-to-b from-black/80 to-transparent flex items-center justify-between gap-3 z-10">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="viewer-avatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-500 flex items-center justify-center text-xl shrink-0">🧙‍♂️</div>
+                    <div class="min-w-0">
+                        <h3 id="viewer-name" class="text-sm font-bold truncate">My status</h3>
+                        <p id="viewer-time" class="text-[11px] text-fuchsia-200/80 truncate">Just now</p>
+                    </div>
+                </div>
+                <button id="close-status-viewer-btn" type="button" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-base cursor-pointer shrink-0">✕</button>
+            </div>
+            <div id="viewer-body" class="flex-1 flex flex-col items-center justify-center p-4 overflow-hidden relative">
+                <img id="viewer-image" src="" alt="Full screen status" class="hidden max-w-full max-h-full object-contain rounded-2xl shadow-2xl">
+                <div id="viewer-card" class="hidden w-full max-w-xs aspect-[9/14] rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-4 shadow-2xl border border-white/20">
+                    <div id="viewer-card-emoji" class="text-7xl float-slow">🌙</div>
+                    <p id="viewer-card-note" class="text-xl font-bold leading-snug text-white"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var DEFAULT = 'Starting Mystic Messages...';
+            function show(msg, onlyIfDefault) {
+                var t = document.getElementById('splash-status-text');
+                if (!t || window.__mysticStarted) return;
+                if (onlyIfDefault && t.textContent !== DEFAULT) return;
+                t.textContent = msg; t.style.color = '#fda4af';
+            }
+            window.addEventListener('error', function (e) {
+                show('Startup error: ' + (e.message || 'a script failed to load (Firebase may be blocked here)'));
+            }, true);
+            window.addEventListener('unhandledrejection', function (e) {
+                show('Startup error: ' + ((e.reason && e.reason.message) || e.reason));
+            });
+            setTimeout(function () {
+                show("The app didn't start. Open the https GitHub Pages link in Chrome (not a downloaded file), then reload.", true);
+            }, 8000);
+        })();
+    </script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS7K6PBINFyEN5np4ZJFHSwap9tjT7wEI",
+            authDomain: "mystic-messages-bd9c2.firebaseapp.com",
+            projectId: "mystic-messages-bd9c2",
+            storageBucket: "mystic-messages-bd9c2.firebasestorage.app",
+            messagingSenderId: "1095469500148",
+            appId: "1:1095469500148:web:f8d54b7ed3ef97c1c340a1",
+            measurementId: "G-L0JX20H6D3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        const state = {
+            currentUser: null,
+            pendingFirebaseUser: null,
+            confirmationResult: null,
+            recaptchaVerifier: null,
+            lastFormattedPhone: '',
+            friends: [],
+            activePeer: null,
+            activePeerUid: null,
+            myStatusUrl: '',
+            myStatusTime: '',
+            unsubs: [],
+            inboxUnsub: null,
+            toastTimeout: null,
+            callTimer: null,
+            callSeconds: 0,
+            aiHistory: []
+        };
+
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const chatTitle = f => f.saved ? (f.name || `@${f.username}`) : (f.phoneNumber || `@${f.username}`);
+        const normalizePhone = (raw) => {
+            const c = (raw || '').trim().replace(/[^\d+]/g, '');
+            return c ? (c.startsWith('+') ? c : `+${c}`) : '';
+        };
+
+        const showToast = (msg) => {
+            const t = document.getElementById('toast-banner'), tx = document.getElementById('toast-text');
+            if (!t || !tx) return;
+            tx.textContent = msg;
+            t.classList.remove('opacity-0', '-translate-y-4');
+            clearTimeout(state.toastTimeout);
+            state.toastTimeout = setTimeout(() => t.classList.add('opacity-0', '-translate-y-4'), 3400);
+        };
+
+        const switchView = (id) => {
+            ['view-splash', 'view-signin', 'view-home', 'view-chat', 'view-settings', 'view-call'].forEach(v => {
+                const el = document.getElementById(v);
+                if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+            });
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+        };
+
+        const switchTab = (tab) => {
+            const tabs = { chats: 'tab-content-chats', status: 'tab-content-status', calls: 'tab-content-calls' };
+            const btns = { chats: 'tab-btn-chats', status: 'tab-btn-status', calls: 'tab-btn-calls' };
+            Object.keys(tabs).forEach(k => {
+                document.getElementById(tabs[k]).classList.toggle('hidden', k !== tab);
+                const btn = document.getElementById(btns[k]);
+                btn.className = k === tab
+                    ? 'flex-1 py-1 flex flex-col items-center gap-0.5 text-fuchsia-600 dark:text-fuchsia-300 font-bold cursor-pointer'
+                    : 'flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer';
+            });
+        };
+
+        const showAuthStep = (step) => {
+            ['phone-step-form', 'otp-step-form', 'username-step-form'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+            if (step === 'phone') {
+                document.getElementById('phone-step-form')?.classList.remove('hidden');
+                try {
+                    if (state.recaptchaVerifier) state.recaptchaVerifier.clear();
+                    document.getElementById('recaptcha-container').innerHTML = '';
+                    state.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'normal' });
+                    state.recaptchaVerifier.render().catch(() => {});
+                } catch (_) {}
+            } else if (step === 'otp') {
+                document.getElementById('otp-step-form')?.classList.remove('hidden');
+                document.getElementById('otp-sent-phone-display').textContent = state.lastFormattedPhone;
+            } else if (step === 'username') {
+                document.getElementById('username-step-form')?.classList.remove('hidden');
+            }
+        };
+
+        async function handleSendOtp(e) {
+            e.preventDefault();
+            const code = document.getElementById('auth-country-code').value;
+            const digits = (document.getElementById('auth-phone-number').value || '').replace(/\D/g, '');
+            if (digits.length < 7) return showToast('Enter a valid phone number.');
+            const phone = normalizePhone(`${code}${digits}`);
+            state.lastFormattedPhone = phone;
+            const btn = document.getElementById('send-otp-btn');
+            btn.disabled = true; btn.textContent = 'Sending...';
+            try {
+                state.confirmationResult = await signInWithPhoneNumber(auth, phone, state.recaptchaVerifier);
+                showAuthStep('otp');
+                showToast(`OTP sent to ${phone}`);
+            } catch (err) {
+                showToast(err.message || 'Could not send OTP.');
+                showAuthStep('phone');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Send 6-Digit OTP';
+            }
+        }
+
+        async function handleVerifyOtp(e) {
+            e.preventDefault();
+            const otp = (document.getElementById('auth-otp-code').value || '').trim();
+            if (otp.length !== 6 || !state.confirmationResult) return showToast('Enter valid 6-digit OTP.');
+            const btn = document.getElementById('verify-otp-btn');
+            btn.disabled = true; btn.textContent = 'Verifying...';
+            try {
+                const cred = await state.confirmationResult.confirm(otp);
+                await handleAuthUser(cred.user);
+            } catch (err) {
+                showToast(/code/.test(err.code || '') ? 'Invalid or expired OTP.' : (err.message || 'Could not verify. Try again.'));
+            } finally {
+                btn.disabled = false; btn.textContent = 'Verify OTP & Continue';
+            }
+        }
+
+        async function handleAuthUser(user) {
+            const snap = await getDoc(doc(db, 'users', user.uid));
+            const phone = normalizePhone(user.phoneNumber || state.lastFormattedPhone);
+            if (snap.exists() && snap.data().username) {
+                state.currentUser = { uid: user.uid, phoneNumber: phone, username: snap.data().username };
+                if (phone) await setDoc(doc(db, 'phoneNumbers', phone), { uid: user.uid, username: snap.data().username, phoneNumber: phone }, { merge: true });
+                switchView('view-home');
+                renderHome();
+                loadFriends();
+            } else {
+                state.pendingFirebaseUser = user;
+                switchView('view-signin');
+                showAuthStep('username');
+            }
+        }
+
+        async function handleSaveUsername(e) {
+            e.preventDefault();
+            const username = (document.getElementById('auth-new-username').value || '').trim().toLowerCase();
+            const user = state.pendingFirebaseUser || auth.currentUser;
+            if (!/^[a-z0-9_]{3,20}$/.test(username) || !user) return showToast('Use 3-20 lowercase letters/numbers.');
+            const phone = normalizePhone(user.phoneNumber || state.lastFormattedPhone);
+            try {
+            await runTransaction(db, async (tx) => {
+                const uRef = doc(db, 'usernames', username);
+                if ((await tx.get(uRef)).exists()) throw new Error('Username already taken.');
+                tx.set(uRef, { uid: user.uid, username });
+                if (phone) tx.set(doc(db, 'phoneNumbers', phone), { uid: user.uid, username, phoneNumber: phone });
+                tx.set(doc(db, 'users', user.uid), { uid: user.uid, username, phoneNumber: phone });
+                tx.set(doc(db, 'publicProfiles', user.uid), { uid: user.uid, username, phoneNumber: phone });
+            });
+            } catch (err) { console.error(err); return showToast(err.message || 'Could not save username.'); }
+            state.currentUser = { uid: user.uid, phoneNumber: phone, username };
+            switchView('view-home');
+            renderHome();
+            loadFriends();
+        }
+
+        async function loadFriends() {
+            if (!state.currentUser || !db) return;
+            const uid = state.currentUser.uid;
+            const inbox = query(collection(db, 'messages'), where('recipientId', '==', uid));
+            if (!state.inboxUnsub) {
+                let first = true;
+                state.inboxUnsub = onSnapshot(inbox, () => { if (first) first = false; else loadFriends(); });
+            }
+            const [saved, received] = await Promise.all([getDocs(collection(db, 'users', uid, 'contacts')), getDocs(inbox)]);
+            const chats = new Map();
+            saved.forEach(d => chats.set(d.id, { ...d.data(), saved: true }));
+            for (const id of new Set(received.docs.map(d => d.data().senderId))) {
+                if (chats.has(id)) continue;
+                const p = await getDoc(doc(db, 'publicProfiles', id));
+                if (p.exists()) chats.set(id, { ...p.data(), saved: false });
+            }
+            state.friends = [...chats.values()].sort((a, b) => chatTitle(a).localeCompare(chatTitle(b)));
+            renderHome();
+        }
+
+        function renderHome() {
+            if (!state.currentUser) return;
+            document.getElementById('header-user-display').textContent = `@${state.currentUser.username}`;
+            const box = document.getElementById('tab-content-chats');
+            if (!state.friends.length) {
+                box.innerHTML = `<div class="p-8 text-center text-fuchsia-200/70 text-xs">No chats yet. Tap ➕ and enter a phone number to start chatting ✨</div>`;
+                return;
+            }
+            const grads = ['from-fuchsia-500 to-violet-600', 'from-cyan-400 to-blue-600', 'from-amber-400 to-pink-500', 'from-emerald-400 to-cyan-600'];
+            box.innerHTML = '';
+            state.friends.forEach((f, idx) => {
+                const grad = grads[idx % grads.length];
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3.5 px-3.5 py-3 rounded-2xl bg-white/75 dark:bg-violet-950/55 border border-fuchsia-400/20 hover:border-cyan-400/50 transition cursor-pointer shadow-sm';
+                row.innerHTML = `
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br ${grad} flex items-center justify-center text-2xl shadow-md shrink-0">👤</div>
+                    <div class="min-w-0 flex-1">
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">${esc(chatTitle(f))}</h3>
+                        <p class="text-xs text-fuchsia-600/80 dark:text-cyan-300/80 truncate">${esc(f.saved ? (f.phoneNumber || '') : `@${f.username}`)}</p>
+                    </div>
+                    <span class="text-fuchsia-400 text-xs">✨</span>
+                `;
+                row.onclick = () => openChat(f);
+                box.appendChild(row);
+            });
+        }
+
+        async function addFriend(e) {
+            e.preventDefault();
+            const digits = (document.getElementById('friend-phone-input').value || '').replace(/\D/g, '');
+            if (digits.length < 7) return showToast('Enter a valid phone number.');
+            const phone = normalizePhone(`${document.getElementById('friend-country-code').value}${digits}`);
+            if (phone === state.currentUser.phoneNumber) return showToast("That's your own number.");
+            const btn = document.getElementById('submit-add-friend-btn');
+            btn.disabled = true;
+            try {
+                const pSnap = await getDoc(doc(db, 'phoneNumbers', phone));
+                if (!pSnap.exists()) return showToast(`${phone} isn't on Mystic Messages yet.`);
+                const t = pSnap.data();
+                const name = (document.getElementById('friend-name-input').value || '').trim();
+                await setDoc(doc(db, 'users', state.currentUser.uid, 'contacts', t.uid),
+                    { uid: t.uid, username: t.username, phoneNumber: phone, ...(name && { name }), addedAt: serverTimestamp() }, { merge: true });
+                document.getElementById('modal-add-friend').classList.add('hidden');
+                document.getElementById('add-friend-form').reset();
+                await loadFriends();
+                openChat(state.friends.find(f => f.uid === t.uid) || { uid: t.uid, username: t.username, phoneNumber: phone, name, saved: true });
+            } catch (err) {
+                console.error(err);
+                showToast('Could not save contact. Try again.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function openChat(friend) {
+            state.activePeer = friend.username;
+            state.activePeerUid = friend.uid;
+            document.getElementById('chat-header-title').textContent = chatTitle(friend);
+            document.getElementById('chat-header-subtitle').textContent = friend.saved ? (friend.phoneNumber || 'Cloud Live ✨') : `@${friend.username}`;
+            switchView('view-chat');
+            state.unsubs.forEach(u => u()); state.unsubs = [];
+            const uid = state.currentUser.uid;
+            let a = [], b = [];
+            const draw = () => {
+                const map = new Map();
+                [...a, ...b].forEach(m => map.set(m.id, m.data));
+                const msgs = [...map.values()].sort((x, y) => (x.clientTime || 0) - (y.clientTime || 0));
+                const box = document.getElementById('chat-messages');
+                box.innerHTML = msgs.map(m =>
+                    m.senderId === uid
+                        ? `<div class="flex justify-end"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm text-sm text-white mystic-bubble-out">${esc(m.text)}</div></div>`
+                        : `<div class="flex justify-start"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-bl-sm text-sm bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/25 text-slate-900 dark:text-fuchsia-50">${esc(m.text)}</div></div>`
+                ).join('');
+                box.scrollTop = box.scrollHeight;
+            };
+            state.unsubs.push(
+                onSnapshot(query(collection(db, 'messages'), where('senderId', '==', uid), where('recipientId', '==', friend.uid)), s => { a = s.docs.map(d => ({ id: d.id, data: d.data() })); draw(); }),
+                onSnapshot(query(collection(db, 'messages'), where('senderId', '==', friend.uid), where('recipientId', '==', uid)), s => { b = s.docs.map(d => ({ id: d.id, data: d.data() })); draw(); })
+            );
+        }
+
+        async function sendMsg(e) {
+            e.preventDefault();
+            const inp = document.getElementById('message-input');
+            const text = (inp.value || '').trim();
+            if (!text || !state.activePeerUid) return;
+            inp.value = '';
+            await addDoc(collection(db, 'messages'), { senderId: state.currentUser.uid, recipientId: state.activePeerUid, text, clientTime: Date.now(), timestamp: serverTimestamp() });
+        }
+
+        function openStatusViewer(status) {
+            const modal = document.getElementById('modal-status-viewer');
+            const img = document.getElementById('viewer-image');
+            const card = document.getElementById('viewer-card');
+            document.getElementById('viewer-name').textContent = status.name || 'Status';
+            document.getElementById('viewer-time').textContent = status.time || 'Just now';
+            document.getElementById('viewer-avatar').textContent = status.emoji || '✨';
+
+            if (status.imageUrl) {
+                img.src = status.imageUrl;
+                img.classList.remove('hidden');
+                card.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                card.className = `w-full max-w-xs aspect-[9/14] rounded-3xl p-8 flex flex-col items-center justify-center text-center gap-4 shadow-2xl border border-white/20 bg-gradient-to-br ${status.grad || 'from-fuchsia-600 to-cyan-600'}`;
+                document.getElementById('viewer-card-emoji').textContent = status.emoji || '✨';
+                document.getElementById('viewer-card-note').textContent = status.note || '';
+                card.classList.remove('hidden');
+            }
+            modal.classList.remove('hidden');
+        }
+
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        async function askMysticAi(prompt) {
+            const apiKey = '';
+            if (apiKey) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [...state.aiHistory, { role: 'user', parts: [{ text: prompt }] }]
+                            })
+                        });
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const data = await res.json();
+                        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                        if (reply) {
+                            state.aiHistory.push({ role: 'user', parts: [{ text: prompt }] });
+                            state.aiHistory.push({ role: 'model', parts: [{ text: reply }] });
+                            return reply;
+                        }
+                    } catch (err) {
+                        if (attempt < 2) await sleep(1000 * Math.pow(2, attempt));
+                    }
+                }
+            }
+            return `Mystic AI received: "${prompt}". Add your Gemini API key in askMysticAi() to enable live web replies ✨`;
+        }
+
+        function appendAiBubble(role, text, id = '') {
+            const box = document.getElementById('ai-chat-messages');
+            if (!box) return;
+            const wrap = document.createElement('div');
+            if (id) wrap.id = id;
+            wrap.className = role === 'user' ? 'flex justify-end' : 'flex justify-start';
+            wrap.innerHTML = role === 'user'
+                ? `<div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-br-sm text-xs sm:text-sm text-white mystic-bubble-out">${esc(text)}</div>`
+                : `<div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm text-fuchsia-50 bg-indigo-950/90 border border-cyan-400/35 whitespace-pre-wrap">${esc(text)}</div>`;
+            box.appendChild(wrap);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function handleAiSubmit(e) {
+            e.preventDefault();
+            const inp = document.getElementById('ai-chat-input');
+            const btn = document.getElementById('ai-send-btn');
+            const prompt = (inp.value || '').trim();
+            if (!prompt) return;
+            inp.value = '';
+            appendAiBubble('user', prompt);
+            const loadingId = 'ai-loading-' + Date.now();
+            appendAiBubble('model', 'Thinking... ✨', loadingId);
+            btn.disabled = true;
+            try {
+                const reply = await askMysticAi(prompt);
+                document.getElementById(loadingId)?.remove();
+                appendAiBubble('model', reply);
+            } finally {
+                btn.disabled = false;
+                inp.focus();
+            }
+        }
+
+        function init() {
+            window.__mysticStarted = true;
+            document.getElementById('build-stamp').textContent = 'live • key …' + firebaseConfig.apiKey.slice(27, 32);
+            document.getElementById('phone-step-form').onsubmit = handleSendOtp;
+            document.getElementById('otp-step-form').onsubmit = handleVerifyOtp;
+            document.getElementById('username-step-form').onsubmit = handleSaveUsername;
+            document.getElementById('change-phone-btn').onclick = () => showAuthStep('phone');
+            document.getElementById('resend-otp-btn').onclick = handleSendOtp;
+            document.getElementById('tab-btn-chats').onclick = () => switchTab('chats');
+            document.getElementById('tab-btn-status').onclick = () => switchTab('status');
+            document.getElementById('tab-btn-calls').onclick = () => switchTab('calls');
+            document.getElementById('theme-toggle-btn').onclick = () => document.documentElement.classList.toggle('dark');
+            document.getElementById('fab-add-friend').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
+            document.getElementById('close-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.add('hidden');
+            document.getElementById('add-friend-form').onsubmit = addFriend;
+            document.getElementById('settings-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
+            document.getElementById('chat-back-btn').onclick = () => { switchView('view-home'); renderHome(); };
+            document.getElementById('message-form').onsubmit = sendMsg;
+            document.getElementById('fab-ai-assistant').onclick = () => {
+                document.getElementById('modal-ai-chat').classList.remove('hidden');
+                document.getElementById('ai-chat-input')?.focus();
+            };
+            document.getElementById('close-ai-chat-btn').onclick = () => document.getElementById('modal-ai-chat').classList.add('hidden');
+            document.getElementById('ai-chat-form').onsubmit = handleAiSubmit;
+            document.getElementById('settings-nav-btn').onclick = () => {
+                if (!state.currentUser) return;
+                document.getElementById('settings-username-display').textContent = `@${state.currentUser.username}`;
+                document.getElementById('settings-phone-display').textContent = state.currentUser.phoneNumber || '';
+                switchView('view-settings');
+            };
+            document.getElementById('settings-back-btn').onclick = () => switchView('view-home');
+            document.getElementById('signout-btn').onclick = async () => {
+                state.inboxUnsub?.(); state.inboxUnsub = null;
+                state.unsubs.forEach(u => u()); state.unsubs = [];
+                await signOut(auth);
+                switchView('view-signin');
+                showAuthStep('phone');
+            };
+            document.getElementById('status-upload-trigger').onclick = () => {
+                if (state.myStatusUrl) {
+                    openStatusViewer({ name: 'My status', time: state.myStatusTime || 'Just now', emoji: '🧙‍♂️', imageUrl: state.myStatusUrl });
+                } else {
+                    document.getElementById('gallery-file-input').click();
+                }
+            };
+            document.getElementById('my-status-change-btn').onclick = (e) => {
+                e.stopPropagation();
+                document.getElementById('gallery-file-input').click();
+            };
+            document.getElementById('close-status-viewer-btn').onclick = () => document.getElementById('modal-status-viewer').classList.add('hidden');
+            document.getElementById('gallery-file-input').onchange = (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                state.myStatusUrl = url;
+                state.myStatusTime = 'Just now';
+                const img = document.getElementById('my-status-thumb');
+                img.src = url;
+                img.classList.remove('hidden');
+                document.getElementById('my-status-subtitle').textContent = 'Tap to view status • Just now';
+                document.getElementById('my-status-change-btn').classList.remove('hidden');
+                showToast('Status updated ✨');
+            };
+
+            const fallback = setTimeout(() => { switchView('view-signin'); showAuthStep('phone'); }, 2000);
+            onAuthStateChanged(auth, async (u) => {
+                clearTimeout(fallback);
+                try {
+                    if (u) await handleAuthUser(u);
+                    else { switchView('view-signin'); showAuthStep('phone'); }
+                } catch (err) {
+                    console.error('Auth handling failed:', err);
+                    showToast('Could not load your account. Check Firestore rules.');
+                    switchView('view-signin');
+                    showAuthStep('phone');
+                }
+            });
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+        else init();
+    </script>
+</body>
+</html>
