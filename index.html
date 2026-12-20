@@ -124,7 +124,7 @@
             <p id="splash-status-text" class="text-xs text-fuchsia-200/80">Starting Mystic Messages...</p>
         </div>
 
-        <!-- Phone OTP Sign-In View -->
+        <!-- Google Sign-In View -->
         <section id="view-signin" class="hidden flex-col w-full h-full mystic-bg-dark text-white p-5 justify-between z-30 overflow-y-auto">
             <div class="pt-6 text-center space-y-2">
                 <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-fuchsia-500/30 via-violet-500/30 to-cyan-400/30 border border-fuchsia-400/50 flex items-center justify-center text-3xl shadow-xl float-slow">📱</div>
@@ -156,15 +156,18 @@
                 <div class="w-8"></div>
             </div>
             <div class="flex-1 relative flex items-center justify-center overflow-hidden my-3 rounded-2xl bg-slate-950/70 border border-fuchsia-400/30">
+                <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover"></video>
+                <video id="local-video" autoplay muted playsinline class="hidden absolute bottom-3 right-3 w-24 h-32 object-cover rounded-xl border-2 border-cyan-400 shadow-lg bg-slate-950 z-10"></video>
+                <audio id="remote-audio" autoplay playsinline></audio>
                 <div id="audio-call-avatar" class="flex flex-col items-center gap-3">
                     <div class="w-28 h-28 rounded-full bg-fuchsia-500/20 border-2 border-fuchsia-400 flex items-center justify-center text-5xl animate-pulse">🔮</div>
-                    <p id="audio-call-state-label" class="text-xs text-fuchsia-200 font-medium">Sandbox Call Preview</p>
+                    <p id="audio-call-state-label" class="text-xs text-fuchsia-200 font-medium">Calling…</p>
                 </div>
             </div>
             <div class="flex justify-center items-center gap-5 pb-6">
-                <button id="toggle-mic-btn" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-fuchsia-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">🎤</button>
-                <button id="hangup-call-btn" class="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-pink-700 flex items-center justify-center text-2xl shadow-xl transition cursor-pointer">📞</button>
-                <button id="toggle-cam-btn" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-cyan-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">📷</button>
+                <button id="toggle-mic-btn" type="button" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-fuchsia-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">🎤</button>
+                <button id="hangup-call-btn" type="button" class="w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-pink-700 flex items-center justify-center text-2xl shadow-xl transition cursor-pointer">📞</button>
+                <button id="toggle-cam-btn" type="button" class="w-14 h-14 rounded-full bg-violet-900/80 hover:bg-violet-800 border border-cyan-400/40 flex items-center justify-center text-xl shadow-lg transition cursor-pointer">📷</button>
             </div>
         </div>
 
@@ -176,8 +179,8 @@
                     <p id="header-user-display" class="text-[11px] text-cyan-600 dark:text-cyan-300 font-semibold font-mono">Connected</p>
                 </div>
                 <div class="flex items-center gap-1">
-                    <button id="theme-toggle-btn" class="p-2 rounded-full bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/30 transition cursor-pointer">🌓</button>
-                    <button id="settings-nav-btn" class="p-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 transition cursor-pointer">⚙️</button>
+                    <button id="theme-toggle-btn" type="button" class="p-2 rounded-full bg-fuchsia-500/15 hover:bg-fuchsia-500/25 border border-fuchsia-400/30 transition cursor-pointer">🌓</button>
+                    <button id="settings-nav-btn" type="button" class="p-2 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 transition cursor-pointer">⚙️</button>
                 </div>
             </header>
             <div class="flex-1 overflow-y-auto relative pb-20">
@@ -198,17 +201,19 @@
                     <div id="status-updates-list" class="space-y-3"></div>
                 </div>
                 <div id="tab-content-calls" class="hidden p-3 space-y-2">
-                    <div id="call-logs-list" class="space-y-2"></div>
+                    <div id="call-logs-list" class="space-y-2">
+                        <div class="py-6 text-center text-xs text-fuchsia-300/70">No recent calls recorded</div>
+                    </div>
                 </div>
             </div>
             <div class="absolute bottom-20 right-5 z-20 flex flex-col items-center gap-3">
-                <button id="fab-ai-assistant" title="Ask Mystic AI" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 text-white text-xl flex items-center justify-center shadow-[0_0_24px_rgba(34,211,238,0.55)] border border-cyan-200/50 transition hover:scale-105 active:scale-95 cursor-pointer">🤖</button>
-                <button id="fab-add-friend" class="w-14 h-14 rounded-2xl mystic-btn text-white text-xl flex items-center justify-center transition active:scale-95 cursor-pointer">➕</button>
+                <button id="fab-ai-assistant" type="button" title="Ask Mystic AI" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-600 text-white text-xl flex items-center justify-center shadow-[0_0_24px_rgba(34,211,238,0.55)] border border-cyan-200/50 transition hover:scale-105 active:scale-95 cursor-pointer">🤖</button>
+                <button id="fab-add-friend" type="button" class="w-14 h-14 rounded-2xl mystic-btn text-white text-xl flex items-center justify-center transition active:scale-95 cursor-pointer">➕</button>
             </div>
             <nav class="mystic-header border-t border-fuchsia-400/25 px-2 py-2.5 flex items-center justify-around absolute bottom-0 left-0 right-0 z-20">
-                <button id="tab-btn-chats" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-fuchsia-600 dark:text-fuchsia-300 font-bold cursor-pointer"><span class="text-xs">✨ Chats</span></button>
-                <button id="tab-btn-status" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🌙 Updates</span></button>
-                <button id="tab-btn-calls" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🔮 Calls</span></button>
+                <button id="tab-btn-chats" type="button" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-fuchsia-600 dark:text-fuchsia-300 font-bold cursor-pointer"><span class="text-xs">✨ Chats</span></button>
+                <button id="tab-btn-status" type="button" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🌙 Updates</span></button>
+                <button id="tab-btn-calls" type="button" class="flex-1 py-1 flex flex-col items-center gap-0.5 text-slate-500 dark:text-fuchsia-200/60 font-medium cursor-pointer"><span class="text-xs">🔮 Calls</span></button>
             </nav>
         </section>
 
@@ -216,15 +221,15 @@
         <section id="view-chat" class="hidden flex-col w-full h-full mystic-surface mystic-chat-wall relative">
             <header class="mystic-header px-2 py-2.5 flex items-center justify-between z-10">
                 <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <button id="chat-back-btn" class="p-2 rounded-full hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
+                    <button id="chat-back-btn" type="button" class="p-2 rounded-full hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
                     <div class="min-w-0 flex-1">
                         <h2 id="chat-header-title" class="text-sm font-bold text-slate-900 dark:text-white truncate">Chat</h2>
-                        <p id="chat-header-subtitle" class="text-[11px] text-cyan-600 dark:text-cyan-300 truncate">Sandbox Live ✨</p>
+                        <p id="chat-header-subtitle" class="text-[11px] text-cyan-600 dark:text-cyan-300 truncate">Cloud Live ✨</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1">
-                    <button id="video-call-btn" class="p-2 rounded-full hover:bg-fuchsia-500/20 cursor-pointer">📹</button>
-                    <button id="voice-call-btn" class="p-2 rounded-full hover:bg-cyan-500/20 cursor-pointer">📞</button>
+                    <button id="video-call-btn" type="button" class="p-2 rounded-full hover:bg-fuchsia-500/20 cursor-pointer">📹</button>
+                    <button id="voice-call-btn" type="button" class="p-2 rounded-full hover:bg-cyan-500/20 cursor-pointer">📞</button>
                 </div>
             </header>
             <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"></div>
@@ -237,7 +242,7 @@
         <!-- Settings View -->
         <section id="view-settings" class="hidden flex-col w-full h-full mystic-surface">
             <header class="mystic-header px-2 py-3 flex items-center gap-2">
-                <button id="settings-back-btn" class="p-2 rounded-full text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
+                <button id="settings-back-btn" type="button" class="p-2 rounded-full text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
                 <h2 class="text-base font-bold mystic-title">Settings</h2>
             </header>
             <div class="flex-1 overflow-y-auto p-6 space-y-6 text-center">
@@ -246,8 +251,8 @@
                     <h3 id="settings-username-display" class="font-bold text-lg text-slate-900 dark:text-white">User</h3>
                     <p id="settings-phone-display" class="text-xs text-cyan-600 dark:text-cyan-300 font-mono">you@gmail.com</p>
                 </div>
-                <button id="settings-add-friend-btn" class="w-full py-3.5 px-4 rounded-2xl mystic-btn text-white font-bold text-sm cursor-pointer">✨ Add Contact by Username</button>
-                <button id="signout-btn" class="w-full py-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-600 dark:text-rose-300 font-bold text-sm cursor-pointer">Sign Out</button>
+                <button id="settings-add-friend-btn" type="button" class="w-full py-3.5 px-4 rounded-2xl mystic-btn text-white font-bold text-sm cursor-pointer">✨ Add Contact by Username</button>
+                <button id="signout-btn" type="button" class="w-full py-3.5 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-600 dark:text-rose-300 font-bold text-sm cursor-pointer">Sign Out</button>
             </div>
         </section>
 
@@ -264,6 +269,19 @@
                     <p class="text-[11px] text-fuchsia-200/75">If they're on Mystic Messages, the chat opens right away. No request needed.</p>
                     <button type="submit" id="submit-add-friend-btn" class="w-full py-3 rounded-2xl mystic-btn text-white font-bold text-sm cursor-pointer disabled:opacity-60">Save Contact</button>
                 </form>
+            </div>
+        </div>
+
+        <!-- Incoming Call Modal -->
+        <div id="modal-incoming-call" class="hidden fixed inset-0 bg-indigo-950/95 z-50 flex flex-col items-center justify-between p-8 text-white text-center">
+            <div class="pt-16 space-y-3">
+                <div class="w-24 h-24 mx-auto rounded-full bg-fuchsia-500/25 border-2 border-fuchsia-400 flex items-center justify-center text-4xl animate-pulse">📞</div>
+                <h2 id="incoming-call-title" class="text-xl font-bold mystic-title">Incoming call</h2>
+                <p id="incoming-call-subtitle" class="text-xs text-cyan-300 font-semibold">Voice call</p>
+            </div>
+            <div class="flex gap-10 pb-16">
+                <button id="call-reject-btn" type="button" class="w-16 h-16 rounded-full bg-rose-600 text-2xl shadow-xl cursor-pointer">✕</button>
+                <button id="call-accept-btn" type="button" class="w-16 h-16 rounded-full bg-emerald-600 text-2xl shadow-xl cursor-pointer">✓</button>
             </div>
         </div>
 
@@ -316,6 +334,7 @@
         </div>
     </div>
 
+    <!-- Startup error guard -->
     <script>
         (function () {
             var DEFAULT = 'Starting Mystic Messages...';
@@ -336,6 +355,8 @@
             }, 8000);
         })();
     </script>
+
+    <!-- Main Application Module -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -358,28 +379,21 @@
         const state = {
             currentUser: null,
             pendingFirebaseUser: null,
-            confirmationResult: null,
-            recaptchaVerifier: null,
-            lastFormattedPhone: '',
             friends: [],
             activePeer: null,
             activePeerUid: null,
             myStatusUrl: '',
             myStatusTime: '',
+            otherStatuses: [],
+            statusUnsub: null,
             unsubs: [],
             inboxUnsub: null,
             toastTimeout: null,
-            callTimer: null,
-            callSeconds: 0,
             aiHistory: []
         };
 
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const chatTitle = f => (f.saved && f.name) || f.displayName || `@${f.username}`;
-        const normalizePhone = (raw) => {
-            const c = (raw || '').trim().replace(/[^\d+]/g, '');
-            return c ? (c.startsWith('+') ? c : `+${c}`) : '';
-        };
 
         const showToast = (msg) => {
             const t = document.getElementById('toast-banner'), tx = document.getElementById('toast-text');
@@ -423,7 +437,9 @@
             try {
                 await signInWithPopup(auth, new GoogleAuthProvider());
             } catch (err) {
-                if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') showToast(err.message || 'Google sign-in failed.');
+                if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+                    showToast(err.message || 'Google sign-in failed.');
+                }
             } finally {
                 btn.disabled = false; btn.textContent = 'Continue with Google';
             }
@@ -457,23 +473,32 @@
                     tx.set(doc(db, 'users', user.uid), { uid: user.uid, username, email: user.email || '', displayName });
                     tx.set(doc(db, 'publicProfiles', user.uid), { uid: user.uid, username, displayName });
                 });
-            } catch (err) { console.error(err); return showToast(err.message || 'Could not save username.'); }
+            } catch (err) {
+                console.error(err);
+                return showToast(err.message || 'Could not save username.');
+            }
             state.currentUser = { uid: user.uid, email: user.email || '', displayName, username };
             switchView('view-home');
             renderHome();
             loadFriends();
         }
+
         async function loadFriends() {
             if (!state.currentUser || !db) return;
             const uid = state.currentUser.uid;
             const inbox = query(collection(db, 'messages'), where('recipientId', '==', uid));
+            watchIncoming();
             if (!state.inboxUnsub) {
                 let f1 = true, f2 = true;
                 const u1 = onSnapshot(inbox, () => { if (f1) f1 = false; else loadFriends(); });
                 const u2 = onSnapshot(collection(db, 'users', uid, 'incoming'), () => { if (f2) f2 = false; else loadFriends(); });
                 state.inboxUnsub = () => { u1(); u2(); };
             }
-            const [saved, received, incoming] = await Promise.all([getDocs(collection(db, 'users', uid, 'contacts')), getDocs(inbox), getDocs(collection(db, 'users', uid, 'incoming'))]);
+            const [saved, received, incoming] = await Promise.all([
+                getDocs(collection(db, 'users', uid, 'contacts')),
+                getDocs(inbox),
+                getDocs(collection(db, 'users', uid, 'incoming'))
+            ]);
             const chats = new Map();
             saved.forEach(d => chats.set(d.id, { ...d.data(), saved: true }));
             incoming.forEach(d => { if (!chats.has(d.id)) chats.set(d.id, { ...d.data(), saved: false }); });
@@ -484,6 +509,7 @@
             }
             state.friends = [...chats.values()].sort((a, b) => chatTitle(a).localeCompare(chatTitle(b)));
             renderHome();
+            watchStatuses();
         }
 
         function renderHome() {
@@ -491,7 +517,7 @@
             document.getElementById('header-user-display').textContent = `@${state.currentUser.username}`;
             const box = document.getElementById('tab-content-chats');
             if (!state.friends.length) {
-                box.innerHTML = `<div class="p-8 text-center text-fuchsia-200/70 text-xs">No chats yet. Tap ➕ and enter a phone number to start chatting ✨</div>`;
+                box.innerHTML = `<div class="p-8 text-center text-fuchsia-200/70 text-xs">No chats yet. Tap ➕ and enter a username to start chatting ✨</div>`;
                 return;
             }
             const grads = ['from-fuchsia-500 to-violet-600', 'from-cyan-400 to-blue-600', 'from-amber-400 to-pink-500', 'from-emerald-400 to-cyan-600'];
@@ -544,6 +570,7 @@
                 btn.disabled = false;
             }
         }
+
         function openChat(friend) {
             state.activePeer = friend.username;
             state.activePeerUid = friend.uid;
@@ -580,6 +607,89 @@
             await addDoc(collection(db, 'messages'), { senderId: state.currentUser.uid, recipientId: state.activePeerUid, text, clientTime: Date.now(), timestamp: serverTimestamp() });
         }
 
+        // ---------- Statuses: Firestore sync & full-screen viewer ----------
+        function watchStatuses() {
+            if (!state.currentUser || !db) return;
+            state.statusUnsub?.();
+            state.statusUnsub = onSnapshot(collection(db, 'statuses'), (snap) => {
+                const uid = state.currentUser.uid;
+                const others = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    if (!data?.imageUrl) return;
+                    if (d.id === uid) {
+                        state.myStatusUrl = data.imageUrl;
+                        state.myStatusTime = data.clientTime ? new Date(data.clientTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+                        const img = document.getElementById('my-status-thumb');
+                        if (img) { img.src = data.imageUrl; img.classList.remove('hidden'); }
+                        const sub = document.getElementById('my-status-subtitle');
+                        if (sub) sub.textContent = `Tap to view status • ${state.myStatusTime}`;
+                        document.getElementById('my-status-change-btn')?.classList.remove('hidden');
+                    } else {
+                        others.push({ uid: d.id, ...data });
+                    }
+                });
+                state.otherStatuses = others.sort((a, b) => (b.clientTime || 0) - (a.clientTime || 0));
+                renderStatuses();
+            }, (err) => {
+                console.error('Status listener error:', err);
+                showToast('Could not load statuses. Check Firestore rules.');
+            });
+        }
+
+        function renderStatuses() {
+            const list = document.getElementById('status-updates-list');
+            if (!list) return;
+            if (!state.otherStatuses.length) {
+                list.innerHTML = `<div class="p-4 text-center text-xs text-fuchsia-300/70">No updates from friends yet ✨</div>`;
+                return;
+            }
+            list.innerHTML = `<p class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-500 dark:text-cyan-300 px-1">Recent updates</p>`;
+            state.otherStatuses.forEach(s => {
+                const timeStr = s.clientTime ? new Date(s.clientTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+                const name = s.displayName || `@${s.username || 'friend'}`;
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3.5 cursor-pointer p-3 rounded-2xl bg-white/70 dark:bg-violet-950/60 border border-fuchsia-400/25 hover:border-cyan-400/50 transition';
+                row.innerHTML = `
+                    <div class="relative w-12 h-12 rounded-full border-2 border-cyan-400 p-0.5 shrink-0 overflow-hidden bg-indigo-950">
+                        <img src="${s.imageUrl}" alt="Status" class="w-full h-full object-cover rounded-full">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-bold text-slate-900 dark:text-white truncate">${esc(name)}</h4>
+                        <p class="text-xs text-fuchsia-600/80 dark:text-cyan-300/80 truncate">${esc(timeStr)}</p>
+                    </div>
+                `;
+                row.onclick = () => openStatusViewer({ name, time: timeStr, emoji: '✨', imageUrl: s.imageUrl });
+                list.appendChild(row);
+            });
+        }
+
+        function compressImageToDataUrl(file, maxSize = 720, quality = 0.65) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read image'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Invalid image'));
+                    img.onload = () => {
+                        let { width, height } = img;
+                        if (width > maxSize || height > maxSize) {
+                            const scale = Math.min(maxSize / width, maxSize / height);
+                            width = Math.round(width * scale);
+                            height = Math.round(height * scale);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
         function openStatusViewer(status) {
             const modal = document.getElementById('modal-status-viewer');
             const img = document.getElementById('viewer-image');
@@ -602,6 +712,7 @@
             modal.classList.remove('hidden');
         }
 
+        // ---------- Mystic AI Assistant ----------
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
         async function askMysticAi(prompt) {
@@ -667,6 +778,209 @@
             }
         }
 
+        // ---------- Calls: WebRTC media, Firestore signaling ----------
+        const RTC_CFG = { iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+        ] };
+        let callCtx = null, ringUnsub = null, incomingId = null, incomingData = null;
+        const byId = id => document.getElementById(id);
+        const currentView = () => ['view-home', 'view-chat', 'view-settings', 'view-signin'].find(v => !byId(v).classList.contains('hidden'));
+        const fmtTime = n => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+
+        async function getMedia(type) {
+            try {
+                return await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' ? { facingMode: 'user' } : false });
+            } catch (err) {
+                showToast(type === 'video' ? 'Allow camera and microphone to make video calls.' : 'Allow the microphone to make calls.');
+                return null;
+            }
+        }
+
+        function showCallScreen(name, type, label) {
+            callCtx.returnView = currentView() || 'view-home';
+            byId('call-peer-name').textContent = name;
+            byId('audio-call-state-label').textContent = label;
+            byId('call-status-timer').textContent = '00:00';
+            const video = type === 'video';
+            byId('toggle-cam-btn').classList.toggle('hidden', !video);
+            byId('local-video').classList.toggle('hidden', !video);
+            if (video) byId('local-video').srcObject = callCtx.local;
+            byId('toggle-mic-btn').textContent = '🎤';
+            byId('toggle-cam-btn').textContent = '📷';
+            switchView('view-call');
+        }
+
+        function startCallTimer() {
+            if (!callCtx || callCtx.timer) return;
+            callCtx.startedAt = Date.now();
+            clearTimeout(callCtx.ringTimeout);
+            byId('audio-call-state-label').textContent = 'Connected';
+            callCtx.timer = setInterval(() => { byId('call-status-timer').textContent = fmtTime(Math.floor((Date.now() - callCtx.startedAt) / 1000)); }, 1000);
+        }
+
+        function makePeer(callId, side) {
+            const pc = new RTCPeerConnection(RTC_CFG);
+            callCtx.pc = pc;
+            callCtx.local.getTracks().forEach(t => pc.addTrack(t, callCtx.local));
+            pc.ontrack = (ev) => {
+                const stream = ev.streams[0];
+                if (callCtx.type === 'video') {
+                    byId('remote-video').srcObject = stream;
+                    byId('remote-video').classList.remove('hidden');
+                    byId('audio-call-avatar').classList.add('hidden');
+                } else {
+                    byId('remote-audio').srcObject = stream;
+                }
+            };
+            pc.onicecandidate = (ev) => {
+                if (!ev.candidate) return;
+                const c = ev.candidate.toJSON();
+                if (callCtx && !callCtx.ready) callCtx.queue.push(c);
+                else addDoc(collection(db, 'calls', callId, side + 'Candidates'), c).catch(() => {});
+            };
+            pc.onconnectionstatechange = () => {
+                if (pc.connectionState === 'connected') startCallTimer();
+                if (pc.connectionState === 'failed') { showToast('Call could not connect. The network may be blocking it.'); endCall(); }
+            };
+            return pc;
+        }
+
+        function watchCandidates(callId, other) {
+            callCtx.unsubs.push(onSnapshot(collection(db, 'calls', callId, other + 'Candidates'), snap => {
+                snap.docChanges().forEach(ch => {
+                    if (ch.type !== 'added' || !callCtx?.pc) return;
+                    const cand = new RTCIceCandidate(ch.doc.data());
+                    if (callCtx.pc.remoteDescription && callCtx.pc.remoteDescription.type) {
+                        callCtx.pc.addIceCandidate(cand).catch(() => {});
+                    } else {
+                        callCtx.remoteQueue = callCtx.remoteQueue || [];
+                        callCtx.remoteQueue.push(cand);
+                    }
+                });
+            }, (err) => console.error('Candidate listener error:', err)));
+        }
+
+        function cleanupCall() {
+            if (!callCtx) return;
+            const c = callCtx; callCtx = null;
+            clearInterval(c.timer); clearTimeout(c.ringTimeout);
+            c.unsubs.forEach(u => u());
+            c.local?.getTracks().forEach(t => t.stop());
+            try { c.pc?.close(); } catch (_) {}
+            ['remote-video', 'local-video', 'remote-audio'].forEach(id => { byId(id).srcObject = null; });
+            byId('remote-video').classList.add('hidden');
+            byId('audio-call-avatar').classList.remove('hidden');
+            switchView(c.returnView || 'view-home');
+        }
+
+        async function endCall() {
+            const id = callCtx?.id;
+            cleanupCall();
+            if (id) { try { await setDoc(doc(db, 'calls', id), { status: 'ended' }, { merge: true }); } catch (_) {} }
+        }
+
+        async function startCall(type) {
+            if (callCtx || incomingId || !state.activePeerUid) return;
+            const peerName = byId('chat-header-title').textContent;
+            const local = await getMedia(type);
+            if (!local) return;
+            const callRef = doc(collection(db, 'calls'));
+            callCtx = { id: callRef.id, type, local, pc: null, unsubs: [], timer: null, ready: false, queue: [], remoteQueue: [] };
+            showCallScreen(peerName, type, 'Calling…');
+            const pc = makePeer(callRef.id, 'caller');
+            await pc.setLocalDescription(await pc.createOffer());
+            await setDoc(callRef, {
+                callerId: state.currentUser.uid, calleeId: state.activePeerUid,
+                callerName: state.currentUser.displayName || state.currentUser.username,
+                type, status: 'ringing', clientTime: Date.now(),
+                offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }
+            });
+            if (!callCtx) return;
+            callCtx.ready = true;
+            callCtx.queue.splice(0).forEach(c => addDoc(collection(db, 'calls', callRef.id, 'callerCandidates'), c).catch(() => {}));
+            let remoteSet = false;
+            callCtx.unsubs.push(onSnapshot(callRef, snap => {
+                const d = snap.data();
+                if (!d || !callCtx) return;
+                if (d.answer && !remoteSet) {
+                    remoteSet = true;
+                    byId('audio-call-state-label').textContent = 'Connecting…';
+                    pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(() => {
+                        watchCandidates(callRef.id, 'callee');
+                        (callCtx?.remoteQueue || []).splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {}));
+                    }).catch(console.error);
+                }
+                if (d.status === 'rejected') { showToast('Call declined.'); cleanupCall(); }
+                else if (d.status === 'ended') cleanupCall();
+            }, (err) => {
+                console.error('Call snapshot error:', err);
+                showToast('Call error: check Firestore rules.');
+                cleanupCall();
+            }));
+            callCtx.ringTimeout = setTimeout(() => { if (callCtx && !callCtx.timer) { showToast('No answer.'); endCall(); } }, 45000);
+        }
+
+        async function acceptCall() {
+            const id = incomingId, d = incomingData;
+            hideIncoming();
+            if (!id || callCtx) return;
+            const local = await getMedia(d.type);
+            if (!local) { try { await setDoc(doc(db, 'calls', id), { status: 'rejected' }, { merge: true }); } catch (_) {} return; }
+            callCtx = { id, type: d.type, local, pc: null, unsubs: [], timer: null, ready: true, queue: [], remoteQueue: [] };
+            showCallScreen(d.callerName || 'Call', d.type, 'Connecting…');
+            const pc = makePeer(id, 'callee');
+            await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+            watchCandidates(id, 'caller');
+            (callCtx?.remoteQueue || []).splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {}));
+            await pc.setLocalDescription(await pc.createAnswer());
+            await setDoc(doc(db, 'calls', id), { answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, status: 'accepted' }, { merge: true });
+            callCtx.unsubs.push(onSnapshot(doc(db, 'calls', id), snap => {
+                if (callCtx && snap.data()?.status === 'ended') cleanupCall();
+            }));
+        }
+
+        async function rejectCall() {
+            const id = incomingId;
+            hideIncoming();
+            if (id) { try { await setDoc(doc(db, 'calls', id), { status: 'rejected' }, { merge: true }); } catch (_) {} }
+        }
+
+        function showIncoming(id, d) {
+            incomingId = id; incomingData = d;
+            byId('incoming-call-title').textContent = d.callerName || 'Incoming call';
+            byId('incoming-call-subtitle').textContent = d.type === 'video' ? 'Video call' : 'Voice call';
+            byId('modal-incoming-call').classList.remove('hidden');
+        }
+        function hideIncoming() {
+            incomingId = null; incomingData = null;
+            byId('modal-incoming-call').classList.add('hidden');
+        }
+
+        function watchIncoming() {
+            if (ringUnsub || !state.currentUser) return;
+            const q = query(collection(db, 'calls'), where('calleeId', '==', state.currentUser.uid), where('status', '==', 'ringing'));
+            ringUnsub = onSnapshot(q, snap => {
+                snap.docChanges().forEach(ch => {
+                    const d = ch.doc.data();
+                    if (ch.type === 'added' && Date.now() - (d.clientTime || 0) < 45000 && !callCtx && !incomingId) showIncoming(ch.doc.id, d);
+                    if (ch.type === 'removed' && incomingId === ch.doc.id) hideIncoming();
+                });
+            }, (err) => {
+                console.error('Incoming call listener error:', err);
+                showToast('Incoming calls blocked by Firestore rules.');
+            });
+        }
+
+        function toggleTrack(kind, btnId, onIcon, offIcon) {
+            const t = callCtx?.local?.getTracks().find(x => x.kind === kind);
+            if (!t) return;
+            t.enabled = !t.enabled;
+            byId(btnId).textContent = t.enabled ? onIcon : offIcon;
+        }
+
+        const callFail = (err) => { console.error(err); showToast('Could not start the call.'); cleanupCall(); };
+
         function init() {
             window.__mysticStarted = true;
             document.getElementById('build-stamp').textContent = 'live • key …' + firebaseConfig.apiKey.slice(27, 32);
@@ -679,6 +993,13 @@
             document.getElementById('fab-add-friend').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
             document.getElementById('close-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.add('hidden');
             document.getElementById('add-friend-form').onsubmit = addFriend;
+            document.getElementById('voice-call-btn').onclick = () => startCall('voice').catch(callFail);
+            document.getElementById('video-call-btn').onclick = () => startCall('video').catch(callFail);
+            document.getElementById('hangup-call-btn').onclick = endCall;
+            document.getElementById('call-reject-btn').onclick = rejectCall;
+            document.getElementById('call-accept-btn').onclick = () => acceptCall().catch(callFail);
+            document.getElementById('toggle-mic-btn').onclick = () => toggleTrack('audio', 'toggle-mic-btn', '🎤', '🔇');
+            document.getElementById('toggle-cam-btn').onclick = () => toggleTrack('video', 'toggle-cam-btn', '📷', '🚫');
             document.getElementById('settings-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
             document.getElementById('chat-back-btn').onclick = () => { switchView('view-home'); renderHome(); };
             document.getElementById('message-form').onsubmit = sendMsg;
@@ -697,10 +1018,12 @@
             document.getElementById('settings-back-btn').onclick = () => switchView('view-home');
             document.getElementById('signout-btn').onclick = async () => {
                 state.inboxUnsub?.(); state.inboxUnsub = null;
+                state.statusUnsub?.(); state.statusUnsub = null;
+                ringUnsub?.(); ringUnsub = null; hideIncoming(); cleanupCall();
                 state.unsubs.forEach(u => u()); state.unsubs = [];
                 await signOut(auth);
                 switchView('view-signin');
-                showAuthStep('phone');
+                showAuthStep('signin');
             };
             document.getElementById('status-upload-trigger').onclick = () => {
                 if (state.myStatusUrl) {
@@ -714,31 +1037,47 @@
                 document.getElementById('gallery-file-input').click();
             };
             document.getElementById('close-status-viewer-btn').onclick = () => document.getElementById('modal-status-viewer').classList.add('hidden');
-            document.getElementById('gallery-file-input').onchange = (e) => {
+            document.getElementById('gallery-file-input').onchange = async (e) => {
                 const file = e.target.files?.[0];
-                if (!file) return;
-                const url = URL.createObjectURL(file);
-                state.myStatusUrl = url;
-                state.myStatusTime = 'Just now';
-                const img = document.getElementById('my-status-thumb');
-                img.src = url;
-                img.classList.remove('hidden');
-                document.getElementById('my-status-subtitle').textContent = 'Tap to view status • Just now';
-                document.getElementById('my-status-change-btn').classList.remove('hidden');
-                showToast('Status updated ✨');
+                if (!file || !state.currentUser) return;
+                showToast('Uploading status… ✨');
+                try {
+                    const dataUrl = await compressImageToDataUrl(file);
+                    await setDoc(doc(db, 'statuses', state.currentUser.uid), {
+                        uid: state.currentUser.uid,
+                        username: state.currentUser.username,
+                        displayName: state.currentUser.displayName || '',
+                        imageUrl: dataUrl,
+                        clientTime: Date.now(),
+                        updatedAt: serverTimestamp()
+                    });
+                    state.myStatusUrl = dataUrl;
+                    state.myStatusTime = 'Just now';
+                    const img = document.getElementById('my-status-thumb');
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                    document.getElementById('my-status-subtitle').textContent = 'Tap to view status • Just now';
+                    document.getElementById('my-status-change-btn').classList.remove('hidden');
+                    showToast('Status shared with everyone ✨');
+                } catch (err) {
+                    console.error('Status upload failed:', err);
+                    showToast('Could not upload status. Check Firestore rules.');
+                } finally {
+                    e.target.value = '';
+                }
             };
 
-            const fallback = setTimeout(() => { switchView('view-signin'); showAuthStep('phone'); }, 2000);
+            const fallback = setTimeout(() => { switchView('view-signin'); showAuthStep('signin'); }, 2000);
             onAuthStateChanged(auth, async (u) => {
                 clearTimeout(fallback);
                 try {
                     if (u) await handleAuthUser(u);
-                    else { switchView('view-signin'); showAuthStep('phone'); }
+                    else { switchView('view-signin'); showAuthStep('signin'); }
                 } catch (err) {
                     console.error('Auth handling failed:', err);
                     showToast('Could not load your account. Check Firestore rules.');
                     switchView('view-signin');
-                    showAuthStep('phone');
+                    showAuthStep('signin');
                 }
             });
         }
