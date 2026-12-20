@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Mystic Messages — Enchanted Real-Time Cloud Messaging</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ec4899'/%3E%3Cstop offset='52%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='32' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M64 24l8.8 23.2L96 56l-23.2 8.8L64 88l-8.8-23.2L32 56l23.2-8.8z'/%3E%3Ccircle cx='96' cy='92' r='8' fill='%23fde68a'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ec4899'/%3E%3Cstop offset='52%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='32' fill='url(%23g)'/%3E%3Cpath fill='%23fff' d='M64 24l8.8 23.2L96 56l-23.2 8.8L64 88l-8.8-23.2L32 56l23.2-8.8z'/%3E%3Ccircle cx='96' cy='92' r='8' fill='%23fde68a'/%3E%3C/svg%3E">
+    <meta name="theme-color" content="#7c3aed">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -921,6 +924,23 @@
             callCtx.ringTimeout = setTimeout(() => { if (callCtx && !callCtx.timer) { showToast('No answer.'); endCall(); } }, 45000);
         }
 
+        function playRingTone() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = 660;
+                gain.gain.value = 0.04;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                setTimeout(() => { osc.stop(); ctx.close().catch(() => {}); }, 450);
+            } catch (_) {}
+        }
+
         async function acceptCall() {
             const id = incomingId, d = incomingData;
             hideIncoming();
@@ -951,6 +971,8 @@
             byId('incoming-call-title').textContent = d.callerName || 'Incoming call';
             byId('incoming-call-subtitle').textContent = d.type === 'video' ? 'Video call' : 'Voice call';
             byId('modal-incoming-call').classList.remove('hidden');
+            playRingTone();
+            showToast(`Incoming ${d.type === 'video' ? 'video' : 'voice'} call from ${d.callerName || 'friend'} 📞`);
         }
         function hideIncoming() {
             incomingId = null; incomingData = null;
@@ -963,7 +985,11 @@
             ringUnsub = onSnapshot(q, snap => {
                 snap.docChanges().forEach(ch => {
                     const d = ch.doc.data();
-                    if (ch.type === 'added' && Date.now() - (d.clientTime || 0) < 45000 && !callCtx && !incomingId) showIncoming(ch.doc.id, d);
+                    if (!d) return;
+                    const age = d.clientTime ? Math.abs(Date.now() - d.clientTime) : 0;
+                    if ((ch.type === 'added' || ch.type === 'modified') && age < 60000 && !callCtx && incomingId !== ch.doc.id) {
+                        showIncoming(ch.doc.id, d);
+                    }
                     if (ch.type === 'removed' && incomingId === ch.doc.id) hideIncoming();
                 });
             }, (err) => {
