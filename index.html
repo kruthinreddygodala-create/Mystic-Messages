@@ -640,7 +640,7 @@
             watchIncoming();
             if (!state.inboxUnsub) {
                 let f1 = true, f2 = true, f3 = true;
-                const u1 = onSnapshot(inbox, () => { if (f1) f1 = false; else loadFriends(); }, () => {});
+                const u1 = onSnapshot(inbox, (snap) => { if (f1) { f1 = false; } else { notifyMessages(snap); loadFriends(); } }, () => {});
                 const u2 = onSnapshot(collection(db, 'users', uid, 'incoming'), () => { if (f2) f2 = false; else loadFriends(); }, () => {});
                 const u3 = onSnapshot(query(collection(db, 'groups'), where('members', 'array-contains', uid)), () => { if (f3) f3 = false; else loadFriends(); }, () => {});
                 state.inboxUnsub = () => { u1(); u2(); u3(); };
@@ -1166,8 +1166,10 @@
             byId('modal-incoming-call').classList.remove('hidden');
             playRingChime();
             showToast(`Incoming ${d.type === 'video' ? 'video' : 'voice'} call from ${d.callerName || 'friend'}`);
+            if (document.hidden) notify(`Incoming ${d.type === 'video' ? 'video' : 'voice'} call`, d.callerName || 'Someone is calling you', 'call', { requireInteraction: true, vibrate: [400, 200, 400, 200, 400] });
         }
         function hideIncoming() {
+            navigator.serviceWorker?.getRegistration().then(r => r && r.getNotifications({ tag: 'call' }).then(l => l.forEach(n => n.close()))).catch(() => {});
             incomingId = null; incomingData = null;
             byId('modal-incoming-call').classList.add('hidden');
         }
@@ -1193,8 +1195,40 @@
 
         const callFail = (err) => { console.error(err); showToast('Could not start the call.'); cleanupCall(); };
 
+        // ---------- Alerts: work while the app is open or in the background ----------
+        async function notify(title, body, tag, extra = {}) {
+            try {
+                if (!('Notification' in window) || Notification.permission !== 'granted' || !navigator.serviceWorker) return;
+                const reg = await navigator.serviceWorker.getRegistration();
+                if (reg) await reg.showNotification(title, { body, tag, renotify: true, vibrate: [200, 100, 200], ...extra });
+            } catch (err) { console.error(err); }
+        }
+
+        function notifyMessages(snap) {
+            snap.docChanges().forEach(ch => {
+                if (ch.type !== 'added') return;
+                const m = ch.doc.data();
+                if (!m.text || m.senderId === state.currentUser?.uid) return;
+                if (!document.hidden && state.activePeerUid === m.senderId) return;
+                const f = state.friends.find(x => x.uid === m.senderId);
+                const who = f ? chatTitle(f) : 'New message';
+                const preview = m.text.length > 90 ? m.text.slice(0, 90) + '…' : m.text;
+                if (document.hidden) notify(who, preview, 'msg-' + m.senderId);
+                else showToast(`💬 ${who}: ${preview}`);
+            });
+        }
+
+        let notifyAsked = false;
+        function askNotifyOnce() {
+            if (notifyAsked || !state.currentUser || !('Notification' in window) || Notification.permission !== 'default') return;
+            notifyAsked = true;
+            Notification.requestPermission().catch(() => {});
+        }
+
         function init() {
             window.__mysticStarted = true;
+            if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+            document.addEventListener('click', askNotifyOnce);
             document.getElementById('build-stamp').textContent = 'live • key …' + firebaseConfig.apiKey.slice(27, 32);
             document.getElementById('google-step-form').onsubmit = handleGoogleSignIn;
             document.getElementById('username-step-form').onsubmit = handleSaveUsername;
