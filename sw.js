@@ -1,4 +1,3 @@
-```javascript
 // Background push handler for Mystic Messages.
 // Place this file in the root of your GitHub repository next to index.html.
 importScripts('https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js');
@@ -47,4 +46,3 @@ self.addEventListener('notificationclick', (event) => {
         })
     );
 });
-```
