@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#7c3aed">
     <title>Mystic Messages — Enchanted Real-Time Cloud Messaging</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ec4899'/%3E%3Cstop offset='50%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-size='32'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
@@ -229,7 +228,7 @@
                     <button id="chat-back-btn" class="p-2 rounded-full hover:bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-200 cursor-pointer">←</button>
                     <div class="min-w-0 flex-1">
                         <h2 id="chat-header-title" class="text-sm font-bold text-slate-900 dark:text-white truncate">Chat</h2>
-                        <p id="chat-header-subtitle" class="text-[11px] text-cyan-600 dark:text-cyan-300 truncate">Live ✨</p>
+                        <p id="chat-header-subtitle" class="text-[11px] text-cyan-600 dark:text-cyan-300 truncate flex items-center gap-1"><span id="peer-presence-dot" class="inline-block w-2 h-2 rounded-full bg-slate-400"></span><span id="peer-presence-label">Offline</span></p>
                     </div>
                 </div>
                 <div id="chat-call-actions" class="flex items-center gap-1">
@@ -239,9 +238,22 @@
             </header>
             <div id="chat-messages" class="flex-1 overflow-y-auto px-4 py-3 space-y-2.5"></div>
             <form id="message-form" class="p-2.5 mystic-header border-t border-fuchsia-400/25 flex items-end gap-2">
-                <input id="message-input" type="text" maxlength="1000" placeholder="Cast a message..." class="flex-1 bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/35 rounded-3xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-fuchsia-400/60 focus:outline-none focus:ring-2 focus:ring-fuchsia-400">
-                <button type="submit" id="send-message-btn" class="w-11 h-11 rounded-full mystic-btn text-white font-bold cursor-pointer active:scale-95 transition">➤</button>
+                <button type="button" id="chat-plus-btn" aria-label="Add attachment" class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-cyan-400 to-violet-600 text-white text-xl">＋</button>
+                <input id="message-input" type="text" maxlength="1000" placeholder="Cast a message..." class="min-w-0 flex-1 bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/35 rounded-3xl px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-fuchsia-400/60 focus:outline-none focus:ring-2 focus:ring-fuchsia-400">
+                <button type="button" id="voice-message-btn" aria-label="Record voice message" class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-600 text-white text-lg">🎤</button>
+                <button type="submit" id="send-message-btn" class="w-10 h-10 shrink-0 rounded-full mystic-btn text-white font-bold cursor-pointer active:scale-95 transition">➤</button>
             </form>
+            <div id="chat-plus-menu" class="hidden absolute bottom-[68px] left-3 z-30 p-2 rounded-2xl bg-white dark:bg-violet-950 border border-fuchsia-400/40 shadow-xl flex-col gap-1">
+                <button type="button" data-attach="file" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">📎 File or photo</button>
+                <button type="button" data-attach="link" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">🔗 Share a link</button>
+                <button type="button" data-attach="location" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">📍 Share my location</button>
+            </div>
+            <input id="chat-attachment-input" type="file" class="hidden" accept="image/*,.pdf,.txt,.doc,.docx,.mp3,.m4a,.wav">
+            <div id="chat-action-menu" class="hidden absolute z-40 p-2 rounded-2xl bg-white dark:bg-violet-950 border border-fuchsia-400/40 shadow-xl flex-col gap-1">
+                <button type="button" data-chat-action="delete" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">🗑️ Delete chat</button>
+                <button type="button" data-chat-action="report" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">🚩 Report person</button>
+                <button type="button" data-chat-action="block" class="text-left px-3 py-2 text-sm rounded-xl hover:bg-fuchsia-500/15">⛔ Block person</button>
+            </div>
         </section>
 
         <!-- Realm Preferences (Settings View) -->
@@ -466,7 +478,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAS7K6PBINFyEN5np4ZJFHSwap9tjT7wEI",
@@ -512,7 +524,13 @@
             inboxUnsub: null,
             statusUnsub: null,
             toastTimeout: null,
-            aiHistory: []
+            aiHistory: [],
+            presenceUnsub: null,
+            presenceTimer: null,
+            mediaRecorder: null,
+            audioChunks: [],
+            pressTimer: null,
+            pressTriggered: false
         };
 
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -640,6 +658,7 @@
             const inbox = query(collection(db, 'messages'), where('recipientId', '==', uid));
             watchIncoming();
             setupPush();
+            startPresence();
             if (!state.inboxUnsub) {
                 let f1 = true, f2 = true, f3 = true;
                 const u1 = onSnapshot(inbox, (snap) => { if (f1) { f1 = false; } else { notifyMessages(snap); loadFriends(); } }, () => {});
@@ -647,12 +666,17 @@
                 const u3 = onSnapshot(query(collection(db, 'groups'), where('members', 'array-contains', uid)), () => { if (f3) f3 = false; else loadFriends(); }, () => {});
                 state.inboxUnsub = () => { u1(); u2(); u3(); };
             }
-            const [saved, received, incoming, groupSnaps] = await Promise.all([
+            const [saved, received, incoming, groupSnaps, blockedSnap, hiddenSnap] = await Promise.all([
                 getDocs(collection(db, 'users', uid, 'contacts')),
                 getDocs(inbox),
                 getDocs(collection(db, 'users', uid, 'incoming')),
-                getDocs(query(collection(db, 'groups'), where('members', 'array-contains', uid)))
+                getDocs(query(collection(db, 'groups'), where('members', 'array-contains', uid))),
+                getDocs(collection(db, 'users', uid, 'blocks')),
+                getDocs(collection(db, 'users', uid, 'hiddenChats'))
             ]);
+            const blockedIds = new Set(blockedSnap.docs.map(d => d.id));
+            const hiddenIds = new Set(hiddenSnap.docs.map(d => d.id));
+            state.blockedIds = blockedIds;
             const chats = new Map();
             saved.forEach(d => chats.set(d.id, { ...d.data(), saved: true }));
             incoming.forEach(d => { if (!chats.has(d.id)) chats.set(d.id, { ...d.data(), saved: false }); });
@@ -661,7 +685,7 @@
                 const p = await getDoc(doc(db, 'publicProfiles', id));
                 if (p.exists()) chats.set(id, { ...p.data(), saved: false });
             }
-            state.friends = [...chats.values()].sort((a, b) => chatTitle(a).localeCompare(chatTitle(b)));
+            state.friends = [...chats.values()].filter(f => !blockedIds.has(f.uid) && !hiddenIds.has(f.uid)).sort((a, b) => chatTitle(a).localeCompare(chatTitle(b)));
             state.groups = groupSnaps.docs.map(d => ({ id: d.id, ...d.data() }));
             renderHome();
         }
@@ -697,14 +721,31 @@
                 const row = document.createElement('div');
                 row.className = 'flex items-center gap-3.5 px-3.5 py-3 rounded-2xl bg-white/75 dark:bg-violet-950/55 border border-fuchsia-400/20 hover:border-cyan-400/50 transition cursor-pointer shadow-sm';
                 row.innerHTML = `
-                    <div class="w-12 h-12 rounded-full bg-gradient-to-br ${grad} flex items-center justify-center text-2xl shadow-md shrink-0">👤</div>
+                    <div class="relative w-12 h-12 rounded-full bg-gradient-to-br ${grad} flex items-center justify-center text-2xl shadow-md shrink-0">👤<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white dark:border-violet-950 ${f.online ? 'bg-green-500' : 'bg-slate-400'}"></span></div>
                     <div class="min-w-0 flex-1">
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">${esc(chatTitle(f))}</h3>
                         <p class="text-xs text-fuchsia-600/80 dark:text-cyan-300/80 truncate">${esc(`@${f.username}`)}</p>
                     </div>
                     <span class="text-fuchsia-400 text-xs">✨</span>
                 `;
-                row.onclick = () => openChat(f);
+                row.onclick = () => { if (!row.dataset.longPressed) openChat(f); row.dataset.longPressed = ''; };
+                const startPress = (e) => {
+                    if (e.type === 'mousedown' && e.button !== 0) return;
+                    row.dataset.longPressed = '';
+                    state.pressTimer = setTimeout(() => {
+                        row.dataset.longPressed = '1';
+                        if (navigator.vibrate) navigator.vibrate(25);
+                        showChatActionMenu(f, row);
+                    }, 550);
+                };
+                const cancelPress = () => clearTimeout(state.pressTimer);
+                row.addEventListener('touchstart', startPress, {passive:true});
+                row.addEventListener('touchend', cancelPress);
+                row.addEventListener('touchmove', cancelPress);
+                row.addEventListener('mousedown', startPress);
+                row.addEventListener('mouseup', cancelPress);
+                row.addEventListener('mouseleave', cancelPress);
+                row.addEventListener('contextmenu', (e) => { e.preventDefault(); showChatActionMenu(f, row); });
                 box.appendChild(row);
             });
         }
@@ -779,7 +820,16 @@
             state.activePeerUid = friend.uid;
             document.getElementById('chat-call-actions').classList.remove('hidden');
             document.getElementById('chat-header-title').textContent = chatTitle(friend);
-            document.getElementById('chat-header-subtitle').textContent = `@${friend.username}`;
+            document.getElementById('chat-header-subtitle').innerHTML = '<span id="peer-presence-dot" class="inline-block w-2 h-2 rounded-full bg-slate-400"></span><span id="peer-presence-label">Offline</span>';
+            state.presenceUnsub?.(); state.presenceUnsub = null;
+            state.presenceUnsub = onSnapshot(doc(db, 'users', friend.uid), snap => {
+                const d = snap.exists() ? snap.data() : {};
+                const active = !!d.online && Date.now() - Number(d.lastSeenMs || 0) < 90000;
+                const dot = document.getElementById('peer-presence-dot');
+                const label = document.getElementById('peer-presence-label');
+                if (dot) dot.className = `inline-block w-2 h-2 rounded-full ${active ? 'bg-green-500' : 'bg-slate-400'}`;
+                if (label) label.textContent = active ? 'Active now' : 'Offline';
+            });
             switchView('view-chat');
             state.unsubs.forEach(u => u()); state.unsubs = [];
             const uid = state.currentUser.uid;
@@ -789,11 +839,22 @@
                 [...a, ...b].forEach(m => map.set(m.id, m.data));
                 const msgs = [...map.values()].sort((x, y) => (x.clientTime || 0) - (y.clientTime || 0));
                 const box = document.getElementById('chat-messages');
-                box.innerHTML = msgs.map(m =>
-                    m.senderId === uid
-                        ? `<div class="flex justify-end"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm text-sm text-white mystic-bubble-out">${esc(m.text)}</div></div>`
-                        : `<div class="flex justify-start"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-bl-sm text-sm bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/25 text-slate-900 dark:text-fuchsia-50">${esc(m.text)}</div></div>`
-                ).join('');
+                box.innerHTML = msgs.map(m => {
+                    let body = m.kind === 'voice' && m.audioUrl
+                        ? `<audio controls preload="none" class="max-w-full"><source src="${esc(m.audioUrl)}" type="${esc(m.mimeType || 'audio/webm')}"></audio>`
+                        : m.kind === 'file' && m.fileUrl
+                            ? (m.fileType && m.fileType.startsWith('image/')
+                                ? `<a href="${esc(m.fileUrl)}" target="_blank" rel="noopener"><img src="${esc(m.fileUrl)}" alt="${esc(m.fileName || 'Shared image')}" class="max-w-full max-h-52 rounded-xl"></a>`
+                                : `<a class="underline break-all" href="${esc(m.fileUrl)}" target="_blank" rel="noopener">📎 ${esc(m.fileName || 'Open attachment')}</a>`)
+                            : m.kind === 'location' && m.locationUrl
+                                ? `<a class="underline" href="${esc(m.locationUrl)}" target="_blank" rel="noopener">📍 Open shared location</a>`
+                                : m.kind === 'link' && m.url
+                                    ? `<a class="underline break-all" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a>`
+                                    : esc(m.text || '');
+                    return m.senderId === uid
+                        ? `<div class="flex justify-end"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm text-sm text-white mystic-bubble-out">${body}</div></div>`
+                        : `<div class="flex justify-start"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-bl-sm text-sm bg-white/90 dark:bg-indigo-950/90 border border-fuchsia-400/25 text-slate-900 dark:text-fuchsia-50">${body}</div></div>`;
+                }).join('');
                 box.scrollTop = box.scrollHeight;
             };
             state.unsubs.push(
@@ -831,6 +892,7 @@
             const inp = document.getElementById('message-input');
             const text = (inp.value || '').trim();
             if (!text) return;
+            if (state.activePeerUid && state.blockedIds?.has(state.activePeerUid)) return showToast('Unblock this person before messaging.');
             inp.value = '';
             if (state.activeGroupId) {
                 await addDoc(collection(db, 'groupMessages'), {
@@ -851,6 +913,136 @@
                 });
                 pushTo(state.activePeerUid, { kind: 'message', id: ref.id });
             }
+        }
+
+
+        // Chat actions and attachments. These use the existing Firestore project.
+        function showChatActionMenu(friend, row) {
+            if (!friend?.uid) return;
+            state.actionFriend = friend;
+            const menu = document.getElementById('chat-action-menu');
+            if (!menu) return;
+            const rect = row.getBoundingClientRect();
+            menu.style.left = Math.max(8, Math.min(window.innerWidth - 190, rect.left + 18)) + 'px';
+            menu.style.top = Math.max(8, Math.min(window.innerHeight - 170, rect.top + 20)) + 'px';
+            menu.classList.remove('hidden'); menu.classList.add('flex');
+        }
+
+        async function sendRichMessage(data) {
+            if (!state.activePeerUid && !state.activeGroupId) return showToast('Open a chat first.');
+            if (state.activePeerUid && state.blockedIds?.has(state.activePeerUid)) return showToast('Unblock this person before messaging.');
+            const base = { senderId: state.currentUser.uid, clientTime: Date.now(), timestamp: serverTimestamp(), ...data };
+            if (state.activeGroupId) {
+                await addDoc(collection(db, 'groupMessages'), { ...base, groupId: state.activeGroupId, senderName: state.currentUser.displayName || `@${state.currentUser.username}` });
+            } else {
+                const ref = await addDoc(collection(db, 'messages'), { ...base, recipientId: state.activePeerUid });
+                pushTo(state.activePeerUid, { kind: 'message', id: ref.id });
+            }
+        }
+
+        async function runChatAction(action) {
+            const friend = state.actionFriend;
+            document.getElementById('chat-action-menu').classList.add('hidden');
+            if (!friend?.uid) return;
+            const uid = state.currentUser.uid;
+            if (action === 'block') {
+                if (!confirm(`Block @${friend.username}? They will be added to your blocked list.`)) return;
+                await setDoc(doc(db, 'users', uid, 'blocks', friend.uid), { uid: friend.uid, username: friend.username || '', blockedAt: serverTimestamp() });
+                showToast('Person blocked. Manage blocked users in your account settings.');
+                state.friends = state.friends.filter(x => x.uid !== friend.uid);
+                renderHome();
+            } else if (action === 'report') {
+                const reason = prompt('Why are you reporting this person?');
+                if (!reason?.trim()) return;
+                await addDoc(collection(db, 'reports'), { reporterId: uid, reportedUserId: friend.uid, reason: reason.trim().slice(0, 500), createdAt: serverTimestamp(), status: 'new' });
+                showToast('Report submitted. Thank you for helping keep Mystic safe.');
+            } else if (action === 'delete') {
+                if (!confirm(`Delete the chat with @${friend.username}? This removes messages visible in this chat.`)) return;
+                const [sent, received] = await Promise.all([
+                    getDocs(query(collection(db, 'messages'), where('senderId', '==', uid), where('recipientId', '==', friend.uid))),
+                    getDocs(query(collection(db, 'messages'), where('senderId', '==', friend.uid), where('recipientId', '==', uid)))
+                ]);
+                await Promise.all([...sent.docs, ...received.docs].map(d => deleteDoc(d.ref)));
+                await setDoc(doc(db, 'users', uid, 'hiddenChats', friend.uid), { uid: friend.uid, hiddenAt: serverTimestamp() });
+                await deleteDoc(doc(db, 'users', uid, 'contacts', friend.uid)).catch(() => {});
+                state.friends = state.friends.filter(x => x.uid !== friend.uid);
+                renderHome(); showToast('Chat hidden from your chat list.');
+            }
+        }
+
+        async function shareAttachmentFile(file) {
+            if (!file) return;
+            if (file.size > 650000) return showToast('For now, choose a file smaller than 650 KB.');
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    await sendRichMessage({ kind: 'file', fileName: file.name, fileType: file.type || 'application/octet-stream', fileUrl: String(reader.result) });
+                    showToast('Attachment sent ✨');
+                } catch (err) { showToast(err.message || 'Could not send attachment.'); }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function shareLocation() {
+            if (!navigator.geolocation) return showToast('Location sharing is not supported by this browser.');
+            showToast('Getting your location…');
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const url = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                try { await sendRichMessage({ kind: 'location', locationUrl: url }); showToast('Location shared 📍'); }
+                catch (err) { showToast(err.message || 'Could not share location.'); }
+            }, () => showToast('Location permission was not granted.'), { enableHighAccuracy: false, timeout: 10000 });
+        }
+
+        async function shareLink() {
+            const raw = prompt('Paste a website link (https://…)');
+            if (!raw?.trim()) return;
+            try {
+                const url = new URL(raw.trim());
+                if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
+                await sendRichMessage({ kind: 'link', url: url.href });
+            } catch (_) { showToast('Enter a valid http or https link.'); }
+        }
+
+        async function toggleVoiceRecording() {
+            const btn = document.getElementById('voice-message-btn');
+            if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+                state.mediaRecorder.stop(); btn.textContent = '🎤'; btn.classList.remove('ring-4', 'ring-pink-300');
+                return;
+            }
+            if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return showToast('Voice recording is not supported in this browser.');
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const recorder = new MediaRecorder(stream);
+                state.audioChunks = [];
+                recorder.ondataavailable = e => { if (e.data?.size) state.audioChunks.push(e.data); };
+                recorder.onstop = async () => {
+                    stream.getTracks().forEach(t => t.stop());
+                    const blob = new Blob(state.audioChunks, { type: recorder.mimeType || 'audio/webm' });
+                    if (blob.size > 650000) return showToast('Voice note is too large. Please record a shorter message.');
+                    const reader = new FileReader();
+                    reader.onload = async () => {
+                        try { await sendRichMessage({ kind: 'voice', audioUrl: String(reader.result), mimeType: blob.type }); showToast('Voice message sent 🎤'); }
+                        catch (err) { showToast(err.message || 'Could not send voice message.'); }
+                    };
+                    reader.readAsDataURL(blob);
+                };
+                state.mediaRecorder = recorder; recorder.start();
+                btn.textContent = '⏹'; btn.classList.add('ring-4', 'ring-pink-300');
+                showToast('Recording… tap ⏹ to send.');
+                setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); btn.textContent = '🎤'; btn.classList.remove('ring-4', 'ring-pink-300'); }, 45000);
+            } catch (_) { showToast('Please allow microphone access to record a voice message.'); }
+        }
+
+        async function startPresence() {
+            if (!state.currentUser || state.presenceTimer) return;
+            const ref = doc(db, 'users', state.currentUser.uid);
+            const beat = () => setDoc(ref, { online: true, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
+            await beat();
+            state.presenceTimer && clearInterval(state.presenceTimer);
+            state.presenceTimer = setInterval(beat, 30000);
+            const offline = () => setDoc(ref, { online: false, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
+            window.addEventListener('pagehide', offline);
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
         }
 
         function compressImageFile(file) {
@@ -1292,6 +1484,30 @@
                 }
             });
             document.getElementById('message-form').onsubmit = sendMsg;
+            document.getElementById('chat-plus-btn').onclick = () => {
+                const menu = document.getElementById('chat-plus-menu');
+                menu.classList.toggle('hidden'); menu.classList.toggle('flex');
+            };
+            document.getElementById('chat-plus-menu').addEventListener('click', e => {
+                const action = e.target.closest('[data-attach]')?.dataset.attach;
+                if (!action) return;
+                document.getElementById('chat-plus-menu').classList.add('hidden');
+                if (action === 'file') document.getElementById('chat-attachment-input').click();
+                if (action === 'link') shareLink();
+                if (action === 'location') shareLocation();
+            });
+            document.getElementById('chat-attachment-input').onchange = e => {
+                shareAttachmentFile(e.target.files?.[0]); e.target.value = '';
+            };
+            document.getElementById('voice-message-btn').onclick = toggleVoiceRecording;
+            document.getElementById('chat-action-menu').addEventListener('click', e => {
+                const action = e.target.closest('[data-chat-action]')?.dataset.chatAction;
+                if (action) runChatAction(action).catch(err => showToast(err.message || 'Action failed. Check Firebase rules.'));
+            });
+            document.addEventListener('click', e => {
+                if (!e.target.closest('#chat-action-menu')) document.getElementById('chat-action-menu')?.classList.add('hidden');
+                if (!e.target.closest('#chat-plus-menu') && !e.target.closest('#chat-plus-btn')) document.getElementById('chat-plus-menu')?.classList.add('hidden');
+            });
             document.getElementById('fab-ai-assistant').onclick = () => {
                 document.getElementById('modal-ai-chat').classList.remove('hidden');
                 document.getElementById('ai-chat-input')?.focus();
@@ -1384,6 +1600,8 @@
             };
 
             document.getElementById('signout-btn').onclick = async () => {
+                if (state.presenceTimer) clearInterval(state.presenceTimer); state.presenceUnsub?.(); state.presenceUnsub = null;
+                if (state.currentUser) await setDoc(doc(db, 'users', state.currentUser.uid), { online: false, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
                 state.inboxUnsub?.(); state.inboxUnsub = null; ringUnsub?.(); ringUnsub = null; state.statusUnsub?.(); state.statusUnsub = null;
                 hideIncoming(); cleanupCall();
                 state.unsubs.forEach(u => u()); state.unsubs = [];
