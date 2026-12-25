@@ -456,23 +456,17 @@
     </div>
 
     <script>
+        // Quiet start-up watchdog: only speaks up if the app has still not started after 25 seconds.
         (function () {
-            var DEFAULT = 'Starting Mystic Messages...';
-            function show(msg, onlyIfDefault) {
+            var failed = null;
+            window.addEventListener('error', function (e) { if (e.message) failed = e.message; }, true);
+            window.addEventListener('unhandledrejection', function (e) { failed = (e.reason && e.reason.message) || String(e.reason); });
+            setTimeout(function () {
                 var t = document.getElementById('splash-status-text');
                 if (!t || window.__mysticStarted) return;
-                if (onlyIfDefault && t.textContent !== DEFAULT) return;
-                t.textContent = msg; t.style.color = '#fda4af';
-            }
-            window.addEventListener('error', function (e) {
-                show('Startup error: ' + (e.message || 'a script failed to load (Firebase may be blocked here)'));
-            }, true);
-            window.addEventListener('unhandledrejection', function (e) {
-                show('Startup error: ' + ((e.reason && e.reason.message) || e.reason));
-            });
-            setTimeout(function () {
-                show("The app didn't start. Open the https GitHub Pages link in Chrome (not a downloaded file), then reload.", true);
-            }, 8000);
+                t.textContent = failed ? 'Startup error: ' + failed : 'Still loading... check your internet, then reload.';
+                t.style.color = '#fda4af';
+            }, 25000);
         })();
     </script>
     <script type="module">
@@ -671,8 +665,8 @@
                 getDocs(inbox),
                 getDocs(collection(db, 'users', uid, 'incoming')),
                 getDocs(query(collection(db, 'groups'), where('members', 'array-contains', uid))),
-                getDocs(collection(db, 'users', uid, 'blocks')),
-                getDocs(collection(db, 'users', uid, 'hiddenChats'))
+                getDocs(collection(db, 'users', uid, 'blocks')).catch(() => ({ docs: [] })),
+                getDocs(collection(db, 'users', uid, 'hiddenChats')).catch(() => ({ docs: [] }))
             ]);
             const blockedIds = new Set(blockedSnap.docs.map(d => d.id));
             const hiddenIds = new Set(hiddenSnap.docs.map(d => d.id));
@@ -822,9 +816,9 @@
             document.getElementById('chat-header-title').textContent = chatTitle(friend);
             document.getElementById('chat-header-subtitle').innerHTML = '<span id="peer-presence-dot" class="inline-block w-2 h-2 rounded-full bg-slate-400"></span><span id="peer-presence-label">Offline</span>';
             state.presenceUnsub?.(); state.presenceUnsub = null;
-            state.presenceUnsub = onSnapshot(doc(db, 'users', friend.uid), snap => {
+            state.presenceUnsub = onSnapshot(doc(db, 'publicProfiles', friend.uid), snap => {
                 const d = snap.exists() ? snap.data() : {};
-                const active = !!d.online && Date.now() - Number(d.lastSeenMs || 0) < 90000;
+                const active = !!d.online && Date.now() - Number(d.lastSeenMs || 0) < 360000;
                 const dot = document.getElementById('peer-presence-dot');
                 const label = document.getElementById('peer-presence-label');
                 if (dot) dot.className = `inline-block w-2 h-2 rounded-full ${active ? 'bg-green-500' : 'bg-slate-400'}`;
@@ -841,15 +835,15 @@
                 const box = document.getElementById('chat-messages');
                 box.innerHTML = msgs.map(m => {
                     let body = m.kind === 'voice' && m.audioUrl
-                        ? `<audio controls preload="none" class="max-w-full"><source src="${esc(m.audioUrl)}" type="${esc(m.mimeType || 'audio/webm')}"></audio>`
+                        ? `<audio controls preload="none" class="max-w-full"><source src="${esc(safeHref(m.audioUrl, true))}" type="${esc(m.mimeType || 'audio/webm')}"></audio>`
                         : m.kind === 'file' && m.fileUrl
-                            ? (m.fileType && m.fileType.startsWith('image/')
-                                ? `<a href="${esc(m.fileUrl)}" target="_blank" rel="noopener"><img src="${esc(m.fileUrl)}" alt="${esc(m.fileName || 'Shared image')}" class="max-w-full max-h-52 rounded-xl"></a>`
-                                : `<a class="underline break-all" href="${esc(m.fileUrl)}" target="_blank" rel="noopener">📎 ${esc(m.fileName || 'Open attachment')}</a>`)
+                            ? (String(m.fileUrl).startsWith('data:image/')
+                                ? `<a href="${esc(safeHref(m.fileUrl, true))}" target="_blank" rel="noopener"><img src="${esc(safeHref(m.fileUrl, true))}" alt="${esc(m.fileName || 'Shared image')}" class="max-w-full max-h-52 rounded-xl"></a>`
+                                : `<a class="underline break-all" href="${esc(safeHref(m.fileUrl, true))}" target="_blank" rel="noopener">📎 ${esc(m.fileName || 'Open attachment')}</a>`)
                             : m.kind === 'location' && m.locationUrl
-                                ? `<a class="underline" href="${esc(m.locationUrl)}" target="_blank" rel="noopener">📍 Open shared location</a>`
+                                ? `<a class="underline" href="${esc(safeHref(m.locationUrl))}" target="_blank" rel="noopener">📍 Open shared location</a>`
                                 : m.kind === 'link' && m.url
-                                    ? `<a class="underline break-all" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.url)}</a>`
+                                    ? `<a class="underline break-all" href="${esc(safeHref(m.url))}" target="_blank" rel="noopener">${esc(m.url)}</a>`
                                     : esc(m.text || '');
                     return m.senderId === uid
                         ? `<div class="flex justify-end"><div class="max-w-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm text-sm text-white mystic-bubble-out">${body}</div></div>`
@@ -1035,11 +1029,11 @@
 
         async function startPresence() {
             if (!state.currentUser || state.presenceTimer) return;
-            const ref = doc(db, 'users', state.currentUser.uid);
+            const ref = doc(db, 'publicProfiles', state.currentUser.uid);
             const beat = () => setDoc(ref, { online: true, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
             await beat();
             state.presenceTimer && clearInterval(state.presenceTimer);
-            state.presenceTimer = setInterval(beat, 30000);
+            state.presenceTimer = setInterval(() => { if (document.visibilityState === 'visible') beat(); }, 240000);
             const offline = () => setDoc(ref, { online: false, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
             window.addEventListener('pagehide', offline);
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beat(); });
@@ -1451,6 +1445,8 @@
             Notification.requestPermission().then(() => setupPush()).catch(() => {});
         }
 
+        const safeHref = (u, dataOk) => { try { const x = new URL(String(u), location.href); return (/^https?:$/.test(x.protocol) || (dataOk && x.protocol === 'data:')) ? x.href : '#'; } catch (_) { return '#'; } };
+
         function init() {
             window.__mysticStarted = true;
             if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1480,187 +1476,4 @@
             document.getElementById('message-input').addEventListener('keydown', (e) => {
                 if (prefs.enterSend && e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    document.getElementById('message-form').requestSubmit();
-                }
-            });
-            document.getElementById('message-form').onsubmit = sendMsg;
-            document.getElementById('chat-plus-btn').onclick = () => {
-                const menu = document.getElementById('chat-plus-menu');
-                menu.classList.toggle('hidden'); menu.classList.toggle('flex');
-            };
-            document.getElementById('chat-plus-menu').addEventListener('click', e => {
-                const action = e.target.closest('[data-attach]')?.dataset.attach;
-                if (!action) return;
-                document.getElementById('chat-plus-menu').classList.add('hidden');
-                if (action === 'file') document.getElementById('chat-attachment-input').click();
-                if (action === 'link') shareLink();
-                if (action === 'location') shareLocation();
-            });
-            document.getElementById('chat-attachment-input').onchange = e => {
-                shareAttachmentFile(e.target.files?.[0]); e.target.value = '';
-            };
-            document.getElementById('voice-message-btn').onclick = toggleVoiceRecording;
-            document.getElementById('chat-action-menu').addEventListener('click', e => {
-                const action = e.target.closest('[data-chat-action]')?.dataset.chatAction;
-                if (action) runChatAction(action).catch(err => showToast(err.message || 'Action failed. Check Firebase rules.'));
-            });
-            document.addEventListener('click', e => {
-                if (!e.target.closest('#chat-action-menu')) document.getElementById('chat-action-menu')?.classList.add('hidden');
-                if (!e.target.closest('#chat-plus-menu') && !e.target.closest('#chat-plus-btn')) document.getElementById('chat-plus-menu')?.classList.add('hidden');
-            });
-            document.getElementById('fab-ai-assistant').onclick = () => {
-                document.getElementById('modal-ai-chat').classList.remove('hidden');
-                document.getElementById('ai-chat-input')?.focus();
-            };
-            document.getElementById('close-ai-chat-btn').onclick = () => document.getElementById('modal-ai-chat').classList.add('hidden');
-            document.getElementById('ai-chat-form').onsubmit = handleAiSubmit;
-            document.getElementById('settings-nav-btn').onclick = () => {
-                if (!state.currentUser) return;
-                document.getElementById('settings-username-display').textContent = `@${state.currentUser.username}`;
-                document.getElementById('settings-phone-display').textContent = state.currentUser.email || '';
-                syncPrefsUI();
-                switchView('view-settings');
-            };
-            document.getElementById('settings-back-btn').onclick = () => switchView('view-home');
-
-            document.getElementById('pref-motto-btn').onclick = () => {
-                const next = prompt('Enter your realm motto:', prefs.motto || defaultPrefs.motto);
-                if (next !== null) {
-                    prefs.motto = next.trim().slice(0, 80) || defaultPrefs.motto;
-                    savePrefs();
-                    syncPrefsUI();
-                    showToast('Sigil motto updated ✨');
-                }
-            };
-            document.getElementById('pref-invite-link-btn').onclick = async () => {
-                const link = `${location.origin}${location.pathname}?add=${encodeURIComponent(state.currentUser?.username || '')}`;
-                try { await navigator.clipboard.writeText(link); showToast('Portal invite link copied ✨'); }
-                catch (_) { showToast(link); }
-            };
-            const bindPrefCheck = (id, key) => {
-                document.getElementById(id).onchange = (e) => { prefs[key] = e.target.checked; savePrefs(); };
-            };
-            bindPrefCheck('pref-receipts', 'receipts');
-            bindPrefCheck('pref-aura', 'aura');
-            bindPrefCheck('pref-mirror', 'mirror');
-            bindPrefCheck('pref-enter-send', 'enterSend');
-            bindPrefCheck('pref-chimes', 'chimes');
-            bindPrefCheck('pref-compression', 'compression');
-
-            document.getElementById('pref-ringtone-upload-btn').onclick = () => {
-                document.getElementById('ringtone-file-input')?.click();
-            };
-            document.getElementById('ringtone-file-input').onchange = (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                if (file.size > 1.5 * 1024 * 1024) {
-                    return showToast('Pick an audio file under 1.5 MB so it saves locally.');
-                }
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const dataUrl = String(reader.result || '');
-                    try {
-                        localStorage.setItem(RINGTONE_DB_KEY, dataUrl);
-                        customRingtoneDataUrl = dataUrl;
-                        prefs.ringtoneName = file.name.slice(0, 48);
-                        savePrefs();
-                        syncPrefsUI();
-                        showToast('Custom ringtone saved 🔔');
-                    } catch (_) {
-                        showToast('Storage full — try a shorter audio clip.');
-                    }
-                };
-                reader.readAsDataURL(file);
-            };
-            document.getElementById('pref-ringtone-preview-btn').onclick = () => {
-                const prev = prefs.chimes;
-                prefs.chimes = true;
-                playRingChime();
-                prefs.chimes = prev;
-            };
-            document.getElementById('pref-ringtone-clear-btn').onclick = () => {
-                try { localStorage.removeItem(RINGTONE_DB_KEY); } catch (_) {}
-                customRingtoneDataUrl = '';
-                prefs.ringtoneName = '';
-                savePrefs();
-                syncPrefsUI();
-                showToast('Reset to Default Mystic Chime');
-            };
-
-            document.getElementById('pref-purge-btn').onclick = () => {
-                localStorage.removeItem(PREFS_KEY);
-                localStorage.removeItem(RINGTONE_DB_KEY);
-                customRingtoneDataUrl = '';
-                prefs = { ...defaultPrefs };
-                syncPrefsUI();
-                showToast('Local dust purged');
-            };
-            document.getElementById('pref-about-btn').onclick = () => {
-                showToast('Mystic Messages • Independent WebRTC & Firestore client');
-            };
-
-            document.getElementById('signout-btn').onclick = async () => {
-                if (state.presenceTimer) clearInterval(state.presenceTimer); state.presenceUnsub?.(); state.presenceUnsub = null;
-                if (state.currentUser) await setDoc(doc(db, 'users', state.currentUser.uid), { online: false, lastSeenMs: Date.now() }, { merge: true }).catch(() => {});
-                state.inboxUnsub?.(); state.inboxUnsub = null; ringUnsub?.(); ringUnsub = null; state.statusUnsub?.(); state.statusUnsub = null;
-                hideIncoming(); cleanupCall();
-                state.unsubs.forEach(u => u()); state.unsubs = [];
-                if (state.pushToken) { try { await setDoc(doc(db, 'users', state.currentUser.uid, 'tokens', state.pushToken), { active: false }, { merge: true }); } catch (_) {} state.pushToken = null; }
-                await signOut(auth);
-                switchView('view-signin');
-                showAuthStep('google');
-            };
-            document.getElementById('status-upload-trigger').onclick = () => {
-                if (state.myStatusUrl) {
-                    openStatusViewer({ name: 'My status', time: state.myStatusTime || 'Just now', emoji: '🧙‍♂️', imageUrl: state.myStatusUrl });
-                } else {
-                    document.getElementById('gallery-file-input').click();
-                }
-            };
-            document.getElementById('my-status-change-btn').onclick = (e) => {
-                e.stopPropagation();
-                document.getElementById('gallery-file-input').click();
-            };
-            document.getElementById('close-status-viewer-btn').onclick = () => document.getElementById('modal-status-viewer').classList.add('hidden');
-            document.getElementById('gallery-file-input').onchange = async (e) => {
-                const file = e.target.files?.[0];
-                if (!file || !state.currentUser) return;
-                const dataUrl = await compressImageFile(file);
-                const now = Date.now();
-                state.myStatusUrl = dataUrl;
-                state.myStatusTime = new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                await setDoc(doc(db, 'statuses', state.currentUser.uid), {
-                    uid: state.currentUser.uid,
-                    username: state.currentUser.username,
-                    name: state.currentUser.displayName || `@${state.currentUser.username}`,
-                    imageUrl: dataUrl,
-                    updatedAt: now
-                }, { merge: true });
-                const img = document.getElementById('my-status-thumb');
-                img.src = dataUrl;
-                img.classList.remove('hidden');
-                document.getElementById('my-status-subtitle').textContent = `Tap to view status • ${state.myStatusTime}`;
-                document.getElementById('my-status-change-btn').classList.remove('hidden');
-                showToast('Status synced ✨');
-            };
-
-            const fallback = setTimeout(() => { switchView('view-signin'); showAuthStep('google'); }, 2000);
-            onAuthStateChanged(auth, async (u) => {
-                clearTimeout(fallback);
-                try {
-                    if (u) await handleAuthUser(u);
-                    else { switchView('view-signin'); showAuthStep('google'); }
-                } catch (err) {
-                    console.error('Auth handling failed:', err);
-                    showToast('Could not load your account. Check Firestore rules.');
-                    switchView('view-signin');
-                    showAuthStep('google');
-                }
-            });
-        }
-
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { loadPrefs(); syncPrefsUI(); init(); });
-        else { loadPrefs(); syncPrefsUI(); init(); }
-    </script>
-</body>
-</html>
+                    document.getElementById('mess
