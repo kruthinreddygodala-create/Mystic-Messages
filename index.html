@@ -124,7 +124,7 @@
         <div id="view-splash" class="absolute inset-0 mystic-bg-dark text-white z-50 flex flex-col items-center justify-center space-y-4">
             <div class="w-20 h-20 rounded-full bg-gradient-to-br from-fuchsia-500/30 via-violet-500/30 to-cyan-400/30 border-2 border-fuchsia-400/60 flex items-center justify-center text-4xl shadow-[0_0_35px_rgba(192,132,252,0.55)] float-slow">✨</div>
             <h1 class="text-2xl font-extrabold tracking-tight mystic-title">Mystic Messages</h1>
-            <p id="splash-status-text" class="text-xs text-fuchsia-200/80">Starting Mystic Messages...</p>
+            <p id="splash-status-text" class="text-xs text-fuchsia-200/80">Starting Mystic Messages... (v18)</p>
         </div>
 
         <!-- Google Sign-In View -->
@@ -472,7 +472,10 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const setSplash = (t) => { const e = document.getElementById('splash-status-text'); if (e) e.textContent = t + ' (v18)'; };
+        setSplash('Loading app...');
 
         const firebaseConfig = {
             apiKey: "AIzaSyAS7K6PBINFyEN5np4ZJFHSwap9tjT7wEI",
@@ -485,7 +488,7 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
         const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
         const PREFS_KEY = 'mystic_prefs_v1';
@@ -610,13 +613,33 @@
         }
 
         async function handleAuthUser(user) {
-            const snap = await getDoc(doc(db, 'users', user.uid));
-            if (snap.exists() && snap.data().username) {
-                state.currentUser = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', username: snap.data().username };
+            setSplash('Loading your profile...');
+            const key = 'mystic_profile_' + user.uid;
+            let cached = null;
+            try { cached = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+            const enter = (username) => {
+                state.currentUser = { uid: user.uid, email: user.email || '', displayName: user.displayName || '', username };
                 switchView('view-home');
                 renderHome();
                 loadFriends();
                 watchStatuses();
+            };
+            if (cached && cached.username) {
+                enter(cached.username);
+                getDoc(doc(db, 'users', user.uid)).then(snap => {
+                    const fresh = snap.exists() && snap.data().username;
+                    if (fresh && fresh !== cached.username) {
+                        try { localStorage.setItem(key, JSON.stringify({ username: fresh })); } catch (_) {}
+                        state.currentUser.username = fresh;
+                        renderHome();
+                    }
+                }).catch(() => {});
+                return;
+            }
+            const snap = await getDoc(doc(db, 'users', user.uid));
+            if (snap.exists() && snap.data().username) {
+                try { localStorage.setItem(key, JSON.stringify({ username: snap.data().username })); } catch (_) {}
+                enter(snap.data().username);
             } else {
                 state.pendingFirebaseUser = user;
                 switchView('view-signin');
@@ -1462,15 +1485,4 @@
             document.getElementById('close-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.add('hidden');
             document.getElementById('add-friend-form').onsubmit = addFriend;
             document.getElementById('fab-create-group').onclick = openGroupModal;
-            document.getElementById('close-create-group-btn').onclick = () => document.getElementById('modal-create-group').classList.add('hidden');
-            document.getElementById('create-group-form').onsubmit = createGroup;
-            document.getElementById('voice-call-btn').onclick = () => startCall('voice').catch(callFail);
-            document.getElementById('video-call-btn').onclick = () => startCall('video').catch(callFail);
-            document.getElementById('hangup-call-btn').onclick = endCall;
-            document.getElementById('call-reject-btn').onclick = rejectCall;
-            document.getElementById('call-accept-btn').onclick = () => acceptCall().catch(callFail);
-            document.getElementById('toggle-mic-btn').onclick = () => toggleTrack('audio', 'toggle-mic-btn', '🎤', '🔇');
-            document.getElementById('toggle-cam-btn').onclick = () => toggleTrack('video', 'toggle-cam-btn', '📷', '🚫');
-            document.getElementById('settings-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
-            document.getElementById('chat-back-btn').onclick = () => { switchView('view-home'); renderHome(); };
-            document.getElementById('message-input').addE
+            d
