@@ -471,7 +471,7 @@
     </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, getDocs, collection, query, where, addDoc, onSnapshot, serverTimestamp, runTransaction, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -486,7 +486,7 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-        const auth = getAuth(app);
+        const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 
         const PREFS_KEY = 'mystic_prefs_v1';
         const RINGTONE_DB_KEY = 'mystic_custom_ringtone_v1';
@@ -601,7 +601,7 @@
             const btn = document.getElementById('google-signin-btn');
             btn.disabled = true; btn.textContent = 'Opening Google...';
             try {
-                await signInWithPopup(auth, new GoogleAuthProvider());
+                await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
             } catch (err) {
                 if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') showToast(err.message || 'Google sign-in failed.');
             } finally {
@@ -1473,7 +1473,4 @@
             document.getElementById('toggle-cam-btn').onclick = () => toggleTrack('video', 'toggle-cam-btn', '📷', '🚫');
             document.getElementById('settings-add-friend-btn').onclick = () => document.getElementById('modal-add-friend').classList.remove('hidden');
             document.getElementById('chat-back-btn').onclick = () => { switchView('view-home'); renderHome(); };
-            document.getElementById('message-input').addEventListener('keydown', (e) => {
-                if (prefs.enterSend && e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    document.getElementById('mess
+            document.getElementById('message-input').addE
